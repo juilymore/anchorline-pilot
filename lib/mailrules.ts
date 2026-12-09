@@ -1,0 +1,36 @@
+// Pure email rules: who may change conditions, and what text counts.
+export const AUTHORISED_SENDER = 'squad_1@pg27.mesaschool.co';
+export const OWN_HEADER = 'x-anchorline';
+
+export interface InMail {
+  messageId: string; fromAddr: string; fromDisplay?: string; subject: string; text: string;
+  headers: Record<string, string>; // lower-cased header names -> value (first occurrence)
+}
+export type Verdict = { kind: 'authorised' } | { kind: 'ignored'; reason: string };
+
+export function classifyEmail(m: InMail, ownMessageIds: Set<string>, authorised = AUTHORISED_SENDER): Verdict {
+  if (m.headers[OWN_HEADER] || ownMessageIds.has(m.messageId)) return { kind: 'ignored', reason: 'echo of our own mail' };
+  if (m.fromAddr.trim().toLowerCase() !== authorised.toLowerCase()) return { kind: 'ignored', reason: `From is ${m.fromAddr}, not ${authorised}` };
+  const h = m.headers;
+  if (h['x-original-from'] || h['x-original-sender'] || h['x-original-author']) {
+    const orig = (h['x-original-from'] || h['x-original-sender'] || h['x-original-author'] || '').toLowerCase();
+    if (!orig.includes(authorised.toLowerCase())) return { kind: 'ignored', reason: 'group post by a different original author' };
+  }
+  if (m.fromDisplay && /\bvia\b/i.test(m.fromDisplay)) return { kind: 'ignored', reason: 'group relay ("via" sender name)' };
+  const auth = h['authentication-results'];
+  if (auth && /\b(spf|dkim|dmarc)=(fail|softfail|permerror|temperror)\b/i.test(auth)) return { kind: 'ignored', reason: 'authentication failed' };
+  // No Authentication-Results header at all = in-domain delivery: accepted.
+  return { kind: 'authorised' };
+}
+
+/** Parse only new text: drop quoted replies and signatures. */
+export function newTextOnly(body: string): string {
+  const lines = body.replace(/\r/g, '').split('\n'); const out: string[] = [];
+  for (const ln of lines) {
+    if (/^\s*>/.test(ln)) continue;
+    if (/^On .{5,200}wrote:\s*$/i.test(ln.trim()) || /^-{2,}\s*(Original Message|Forwarded message)/i.test(ln.trim()) || /^From:\s.+@/.test(ln.trim()) && out.length > 0 && /^(Sent|Date):/i.test(lines[lines.indexOf(ln) + 1] ?? '')) break;
+    if (/^--\s*$/.test(ln)) break;
+    out.push(ln);
+  }
+  return out.join('\n').trim();
+}

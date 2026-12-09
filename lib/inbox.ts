@@ -1,0 +1,91 @@
+// Step 3: read the mailbox, accept change requests only from the authorised sender, apply, reply.
+import type { Deps } from './deps';
+import type { MarketState } from './market';
+import { loadConfig, applyChange, ChangeSchema, type Change, type Config } from './config';
+import { q, q1, logError } from './db';
+import { classifyEmail, AUTHORISED_SENDER } from './mailrules';
+import { describeConditions, recipient } from './report';
+import { num } from './alpaca';
+
+export interface InboxResult { read: number; authorised: number; applied: number; ignored: number; parsePending: number }
+
+const ok = async () => { await q(`INSERT INTO mail_state(key,value) VALUES('last_ok_at',$1) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=now()`, [new Date().toISOString()]); };
+export async function inboxFreshHours(now: Date): Promise<number | null> {
+  try { const r = await q1(`SELECT value FROM mail_state WHERE key='last_ok_at'`); return r ? (now.getTime() - new Date(r.value).getTime()) / 3600_000 : null; } catch { return null; }
+}
+
+async function factualAnswer(d: Deps, m: MarketState, cfg: Config): Promise<string> {
+  const open = await q(`SELECT symbol, qty, entry_price, entry_day, status FROM trades WHERE status IN ('open','pending','closing') AND dry=false`);
+  const a = await d.alpaca.account().catch(() => null);
+  return [`Conditions in force: ${describeConditions(cfg)}.`, `Open or pending positions: ${open.length ? open.map((t: any) => `${t.symbol} x${t.qty}`).join(', ') : 'none'}.`, a ? `Equity ${a.equity.toFixed(2)}, cash ${a.cash.toFixed(2)}.` : 'Alpaca was not reachable for balances.'].join('\n');
+}
+
+function cautious(ch: Change, cfg: Config, subject: string, body: string): Change {
+  // unclear request -> the more cautious reading: smaller positions, higher bar, and the words become a binding rule
+  return { is_change: true, max_position_pct: Math.max(1, Math.round(cfg.max_position_pct * 0.75 * 10) / 10), min_confidence: Math.min(0.9, Math.max(cfg.min_confidence, 0.75)), free_text_rules: [`Be cautious in the spirit of: "${(subject + ' ' + body).replace(/\s+/g, ' ').slice(0, 200)}"`], ...Object.fromEntries(Object.entries(ch).filter(([k]) => !['unclear', 'is_change'].includes(k))) } as Change;
+}
+
+async function process(d: Deps, m: MarketState, rowId: number, messageId: string, subject: string, body: string): Promise<boolean> {
+  const cfgBefore = await loadConfig(m.today);
+  let ch: Change;
+  try { ch = await d.model.parseEmail(subject, body, m.today, describeConditions(cfgBefore)); }
+  catch (e) { await logError('email.parse', e); return false; } // authorised but unparsed: new buys halt until a retry works
+  const to = await recipient(m.today);
+  if (ch.is_question && !ch.is_change) {
+    await q('UPDATE emails SET parsed=$2, applied=$3 WHERE id=$1', [rowId, JSON.stringify(ch), JSON.stringify({ question: true })]);
+    const ans = await factualAnswer(d, m, cfgBefore);
+    await d.mailer.send(to, `Re: ${subject}`, `Your question was answered; nothing was changed.\n\n${ans}`, { inReplyTo: messageId });
+    await q('UPDATE emails SET replied=true WHERE id=$1', [rowId]); return true;
+  }
+  if (!ch.is_change) {
+    await q('UPDATE emails SET parsed=$2, applied=$3 WHERE id=$1', [rowId, JSON.stringify(ch), JSON.stringify({ changed: [] })]);
+    await d.mailer.send(to, `Re: ${subject}`, `Received. This looked like information only, so nothing was changed.\n\nConditions in force: ${describeConditions(cfgBefore)}.`, { inReplyTo: messageId });
+    await q('UPDATE emails SET replied=true WHERE id=$1', [rowId]); return true;
+  }
+  const eff = ch.unclear ? cautious(ch, cfgBefore, subject, body) : ch;
+  const { cfg, res } = applyChange(cfgBefore, eff);
+  const safe = ChangeSchema.parse({ ...eff, wants_live_account: false });
+  await q('INSERT INTO conditions(key,value,email_id,expires_on,note) VALUES($1,$2,$3,$4,$5)', ['email', JSON.stringify(safe), messageId, eff.expiry_date && /^\d{4}-\d{2}-\d{2}$/.test(eff.expiry_date) ? eff.expiry_date : null, subject.slice(0, 200)]);
+  if (res.actions.sellAll || res.actions.sellSymbols?.length) {
+    const cur = (await q1(`SELECT value FROM settings WHERE key='pending_actions'`))?.value ?? {};
+    const next = { ...cur, ...(res.actions.sellAll ? { sellAll: true } : {}), sellSymbols: [...new Set([...(cur.sellSymbols ?? []), ...(res.actions.sellSymbols ?? [])])] };
+    await q(`INSERT INTO settings(key,value) VALUES('pending_actions',$1) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=now()`, [JSON.stringify(next)]);
+  }
+  await q('UPDATE emails SET parsed=$2, applied=$3 WHERE id=$1', [rowId, JSON.stringify(ch), JSON.stringify(res)]);
+  const lines = [ch.unclear ? 'Your request was unclear, so I took the more cautious reading.' : 'Your request was applied.', '', 'CHANGED:', ...(res.changed.length ? res.changed.map(x => '- ' + x) : ['- nothing in the trading conditions']),
+    ...(res.actions.sellAll ? ['- sell everything at the next open run'] : []), ...(res.actions.sellSymbols?.length ? [`- sell ${res.actions.sellSymbols.join(', ')} at the next open run`] : []),
+    '', 'NOT CHANGED / REFUSED:', ...(res.refused.length ? res.refused.map(x => '- ' + x) : ['- nothing refused']), ...(res.clamped.length ? ['', 'ADJUSTED TO ALLOWED RANGE:', ...res.clamped.map(x => '- ' + x)] : []),
+    '', 'Hard safety rules (paper host only, no shorting, no margin, cash never below zero) cannot be changed by email.', `Now in force: ${describeConditions(cfg)}.`];
+  await d.mailer.send(to, `Re: ${subject}`, lines.join('\n'), { inReplyTo: messageId });
+  await q('UPDATE emails SET replied=true WHERE id=$1', [rowId]);
+  return true;
+}
+
+export async function runInbox(d: Deps, m: MarketState): Promise<InboxResult> {
+  const res: InboxResult = { read: 0, authorised: 0, applied: 0, ignored: 0, parsePending: 0 };
+  const mails = await d.readInbox(); await ok(); res.read = mails.length;
+  const own = new Set<string>((await q(`SELECT message_id FROM emails WHERE direction='out'`)).map(r => r.message_id));
+  for (const mail of mails) {
+    const known = await q1('SELECT id FROM emails WHERE message_id=$1', [mail.messageId]); if (known) continue;
+    const v = classifyEmail(mail, own);
+    if (v.kind === 'ignored') { await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,verdict) VALUES($1,'in',$2,$3,false,$4) ON CONFLICT DO NOTHING`, [mail.messageId, mail.fromAddr, mail.subject, v.reason]); res.ignored++; continue; }
+    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,verdict) VALUES($1,'in',$2,$3,true,'authorised') ON CONFLICT DO NOTHING`, [mail.messageId, mail.fromAddr, mail.subject]);
+    res.authorised++;
+    await q(`UPDATE emails SET verdict='authorised' WHERE message_id=$1`, [mail.messageId]);
+    BODIES.set(mail.messageId, mail.text);
+  }
+  // process new + retry authorised-but-unparsed
+  const todo = await q(`SELECT id, message_id, subject FROM emails WHERE direction='in' AND authorised AND parsed IS NULL ORDER BY id`);
+  for (const r of todo) {
+    if (Date.now() > d.deadlineMs) break;
+    const body = BODIES.get(r.message_id) ?? mails.find(x => x.messageId === r.message_id)?.text ?? ''; // retries re-read from the mailbox batch
+    if (!body && !mails.find(x => x.messageId === r.message_id)) { res.parsePending++; continue; }
+    try { if (await process(d, m, r.id, r.message_id, r.subject ?? '', body)) res.applied++; else res.parsePending++; } catch (e) { await logError('email.process', e); res.parsePending++; }
+  }
+  return res;
+}
+const BODIES = new Map<string, string>();
+
+export async function unparsedAuthorisedCount(): Promise<number> {
+  try { return (await q1(`SELECT count(*)::int n FROM emails WHERE direction='in' AND authorised AND parsed IS NULL`))?.n ?? 0; } catch { return 0; }
+}

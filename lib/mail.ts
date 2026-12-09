@@ -1,0 +1,55 @@
+import nodemailer from 'nodemailer';
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
+import { env } from './env';
+import { q } from './db';
+import { AUTHORISED_SENDER, OWN_HEADER, newTextOnly, type InMail } from './mailrules';
+
+export function mailConfigured() { const e = env(); return !!(e.gmailAddress && e.gmailPassword); }
+
+export interface Mailer { send(to: string, subject: string, text: string, opts?: { inReplyTo?: string }): Promise<string> }
+
+export const smtpMailer: Mailer = {
+  async send(to, subject, text, opts) {
+    const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
+    const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword } });
+    const info = await tr.sendMail({ from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) });
+    const id = String(info.messageId);
+    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised) VALUES($1,'out',$2,$3,false) ON CONFLICT DO NOTHING`, [id, e.gmailAddress, subject]);
+    return id;
+  },
+};
+
+/** Fetch only mail FROM the authorised sender (inbox + spam) plus our own tagged reports; nothing else is read. */
+export async function readInbox(days = 10): Promise<InMail[]> {
+  const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
+  const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false });
+  const out: InMail[] = []; const seen = new Set<string>();
+  await c.connect();
+  try {
+    const since = new Date(Date.now() - days * 86400_000);
+    for (const box of ['INBOX', '[Gmail]/Spam']) {
+      let lock; try { lock = await c.getMailboxLock(box, { readOnly: true }); } catch { continue; }
+      try {
+        const sets = [await c.search({ from: AUTHORISED_SENDER, since }), await c.search({ header: { 'X-Anchorline': '1' }, since })];
+        for (const uid of new Set(sets.flat() as number[])) {
+          const msg = await c.fetchOne(String(uid), { source: true }, { uid: true });
+          if (!msg || !msg.source) continue;
+          const p = await simpleParser(msg.source);
+          const id = p.messageId ?? `${box}:${uid}`; if (seen.has(id)) continue; seen.add(id);
+          const headers: Record<string, string> = {};
+          for (const [k, v] of p.headers) headers[k.toLowerCase()] = typeof v === 'string' ? v : (v as any)?.text ?? (Array.isArray(v) ? String(v[0]) : JSON.stringify(v));
+          const f = p.from?.value?.[0];
+          out.push({ messageId: id, fromAddr: f?.address ?? '', fromDisplay: f?.name, subject: p.subject ?? '', text: newTextOnly(p.text ?? ''), headers });
+        }
+      } finally { lock.release(); }
+    }
+  } finally { await c.logout().catch(() => {}); }
+  return out;
+}
+
+/** Proves the mailbox can be read (used for the 3-hour freshness rule). */
+export async function inboxPing(): Promise<void> {
+  const e = env(); const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false });
+  await c.connect(); try { const l = await c.getMailboxLock('INBOX', { readOnly: true }); l.release(); } finally { await c.logout().catch(() => {}); }
+}

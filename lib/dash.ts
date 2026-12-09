@@ -1,0 +1,82 @@
+import { q, q1 } from './db';
+import { PILOT_START, PROFILE } from './env';
+import { loadConfig, type Config } from './config';
+import { START_EQUITY } from './report';
+import { costOf } from './gemini';
+
+const n = (x: any) => (x === null || x === undefined ? 0 : Number(x));
+export { n };
+
+export const pilotStarted = () => new Date().toISOString().slice(0, 10) >= PILOT_START;
+const FROM = PROFILE === 'test' ? '2000-01-01' : PILOT_START;
+
+export async function liveTrades() {
+  return q(`SELECT * FROM trades WHERE dry=false AND status<>'cancelled' AND created_at >= $1::date ORDER BY id DESC`, [FROM]);
+}
+
+export interface Pt { t: number; equity: number; spy: number | null }
+export async function curve(): Promise<{ pts: Pt[]; eq: number[]; spy: number[] }> {
+  const rows = await q(`SELECT ts, equity, spy FROM equity_snaps WHERE ts >= $1::date ORDER BY ts`, [FROM]);
+  const firstSpy = rows.find(r => r.spy !== null)?.spy;
+  const pts: Pt[] = rows.map(r => ({ t: new Date(r.ts).getTime(), equity: n(r.equity), spy: r.spy !== null && firstSpy ? START_EQUITY * (n(r.spy) / n(firstSpy)) : null }));
+  return { pts, eq: pts.map(p => p.equity), spy: pts.map(p => p.spy ?? NaN) };
+}
+
+export function maxDrawdown(vals: number[]): number { let peak = -Infinity, dd = 0; for (const v of vals) { peak = Math.max(peak, v); if (peak > 0) dd = Math.min(dd, v / peak - 1); } return dd; }
+
+export async function conditions(today: string) {
+  const cfg: Config = await loadConfig(today);
+  const mails = await q(`SELECT subject, authorised, verdict, received_at, applied, replied FROM emails WHERE direction='in' ORDER BY id DESC LIMIT 25`);
+  return { cfg, mails };
+}
+
+export async function runHealth() {
+  const runs = await q(`SELECT id, started_at, finished_at, trigger, ok, summary FROM runs ORDER BY id DESC LIMIT 15`);
+  const errs = await q(`SELECT ts, where_, message FROM errors ORDER BY id DESC LIMIT 8`);
+  const last = runs[0]; const lastOk = await q1(`SELECT started_at FROM runs WHERE ok ORDER BY id DESC LIMIT 1`);
+  return { runs, errs, last, lastOk };
+}
+
+export async function costByDay() {
+  const rows = await q(`SELECT day, model, count(*)::int calls, sum(tokens_in)::int tin, sum(tokens_out)::int tout FROM model_calls WHERE ok GROUP BY day, model ORDER BY day DESC, model`);
+  const by: Record<string, { calls: number; tin: number; tout: number; usd: number }> = {};
+  for (const r of rows) { const d = String(r.day).slice(0, 10); const e = (by[d] ??= { calls: 0, tin: 0, tout: 0, usd: 0 }); e.calls += r.calls; e.tin += n(r.tin); e.tout += n(r.tout); e.usd += costOf(r.model, n(r.tin), n(r.tout)); }
+  return Object.entries(by).map(([day, v]) => ({ day, ...v }));
+}
+
+export async function trustTable() {
+  const trades = await q(`SELECT source, event_type, win FROM trades WHERE win IS NOT NULL`);
+  const log = await q(`SELECT l.*, t.symbol FROM trust_log l LEFT JOIN trades t ON t.id=l.trade_id ORDER BY l.id DESC LIMIT 60`);
+  return { trades, log };
+}
+
+export async function ledger() {
+  return q(`SELECT gate, count(*)::int total, count(*) FILTER (WHERE outcome='would_have_won')::int won, count(*) FILTER (WHERE outcome='would_have_lost')::int lost, count(*) FILTER (WHERE outcome='not_priceable')::int np, count(*) FILTER (WHERE outcome IS NULL)::int pending FROM candidates WHERE status='rejected' AND day >= '${FROM}' GROUP BY gate ORDER BY total DESC`);
+}
+export async function ledgerRecent() { return q(`SELECT symbol, source, gate, reason, confidence, price_at, price_later, ret, spy_ret, outcome, day FROM candidates WHERE status='rejected' AND day >= '${FROM}' ORDER BY id DESC LIMIT 30`); }
+
+export function buckets(rows: { conf: number; win: boolean }[]) {
+  const edges = [0, 0.5, 0.65, 0.75, 0.85, 1.01];
+  return edges.slice(0, -1).map((lo, i) => { const hi = edges[i + 1]; const r = rows.filter(x => x.conf >= lo && x.conf < hi); return { label: `${lo.toFixed(2)}-${Math.min(hi, 1).toFixed(2)}`, mid: (lo + Math.min(hi, 1)) / 2, n: r.length, rate: r.length ? r.filter(x => x.win).length / r.length : null }; });
+}
+export async function calibration() {
+  const t = await q(`SELECT confidence, win FROM trades WHERE win IS NOT NULL AND confidence IS NOT NULL`);
+  const r = await q(`SELECT confidence, outcome FROM candidates WHERE status='rejected' AND day >= '${FROM}' AND outcome IN ('would_have_won','would_have_lost') AND confidence IS NOT NULL`);
+  return { trades: buckets(t.map(x => ({ conf: n(x.confidence), win: !!x.win }))), rejections: buckets(r.map(x => ({ conf: n(x.confidence), win: x.outcome === 'would_have_won' }))) };
+}
+
+export async function funnel() {
+  const f = await q(`SELECT day, stage, n FROM funnel ORDER BY day DESC`);
+  const r = await q(`SELECT day, stage, reason, n FROM rejections ORDER BY day DESC, n DESC`);
+  const closed = (await q1(`SELECT count(*)::int n FROM trades WHERE status='closed'`))?.n ?? 0;
+  const filled = (await q1(`SELECT count(*)::int n FROM trades WHERE entry_time IS NOT NULL`))?.n ?? 0;
+  const lat = await q(`SELECT t.created_at::date AS day, avg(l.seconds)::int s FROM latency l JOIN trades t ON t.id=l.trade_id GROUP BY 1 ORDER BY 1 DESC`);
+  const cost = await costByDay(); const accepted = await q(`SELECT created_at::date AS day, count(*)::int n FROM trades WHERE status<>'cancelled' AND dry=false GROUP BY 1`);
+  return { f, r, closed, filled, lat, cost, accepted };
+}
+
+export async function reportTo(): Promise<string> {
+  const s = await q1(`SELECT value FROM settings WHERE key='report_to'`);
+  const v = typeof s?.value === 'string' ? s.value : process.env.REPORT_TO_OVERRIDE || 'default (squad_1 from 14 Dec; owner mailbox before)';
+  return v.includes('@') ? v.replace(/^(.).*(@.*)$/, '$1***$2') : v;
+}

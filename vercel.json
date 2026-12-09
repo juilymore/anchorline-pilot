@@ -1,0 +1,16 @@
+{
+  "crons": [
+    { "path": "/api/tick/1", "schedule": "0 12 * * 1-5" },
+    { "path": "/api/tick/2", "schedule": "0 13 * * 1-5" },
+    { "path": "/api/tick/3", "schedule": "0 14 * * 1-5" },
+    { "path": "/api/tick/4", "schedule": "0 15 * * 1-5" },
+    { "path": "/api/tick/5", "schedule": "0 16 * * 1-5" },
+    { "path": "/api/tick/6", "schedule": "0 17 * * 1-5" },
+    { "path": "/api/tick/7", "schedule": "0 18 * * 1-5" },
+    { "path": "/api/tick/8", "schedule": "0 19 * * 1-5" },
+    { "path": "/api/tick/9", "schedule": "0 20 * * 1-5" },
+    { "path": "/api/tick/10", "schedule": "0 21 * * 1-5" },
+    { "path": "/api/tick/11", "schedule": "0 22 * * 1-5" }
+  ],
+  "functions": { "app/api/tick/**/*.ts": { "maxDuration": 300 } }
+}

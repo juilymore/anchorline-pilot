@@ -1,0 +1,23 @@
+name: tick-backup
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # backup trigger, every 15 minutes, including nights (mailbox must be read every run)
+  workflow_dispatch: {}
+concurrency:
+  group: tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call the tick endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 320 -H "Authorization: Bearer ${CRON_SECRET}" "${APP_URL}/api/tick")
+          echo "HTTP ${code}"
+          head -c 600 out.json || true
+          test "${code}" = "200"
