@@ -40,6 +40,7 @@ export async function readInbox(days = 10): Promise<InMail[]> {
           if (!msg || !msg.source) continue;
           const p = await simpleParser(msg.source);
           const id = p.messageId ?? `${box}:${uid}`; if (seen.has(id)) continue; seen.add(id);
+          if (p.from?.value?.[0]?.address?.toLowerCase() !== AUTHORISED_SENDER.toLowerCase() && !p.headers.get('x-anchorline')) continue; // search can over-match; never keep other people's mail
           const headers: Record<string, string> = {};
           for (const [k, v] of p.headers) headers[k.toLowerCase()] = typeof v === 'string' ? v : (v as any)?.text ?? (Array.isArray(v) ? String(v[0]) : JSON.stringify(v));
           const f = p.from?.value?.[0];
