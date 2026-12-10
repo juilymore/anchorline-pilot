@@ -1,4 +1,4 @@
-import { Shell, Chart, usd, pct, cls, day } from '@/lib/ui';
+import { Shell, Ico, Chart, usd, pct, cls, day } from '@/lib/ui';
 import { q1 } from '@/lib/db';
 import { liveTrades, curve, n } from '@/lib/dash';
 import { alpaca } from '@/lib/alpaca';
@@ -11,10 +11,10 @@ export default async function Home() {
   const ret = equity / 100000 - 1; const pnl = equity - 100000;
   return (<Shell title="Dashboard">
     <div className="grid" style={{ gridTemplateColumns: 'minmax(260px,1fr) minmax(300px,2fr) minmax(220px,1fr)' }}>
-      <div className="card"><div className="mute">Current value</div><div className="big" style={{ fontSize: '2.6rem', margin: '12px 0 4px' }}>{usd(equity)}</div><div className={cls(pnl)}>{usd(pnl)} ({pct(ret)})</div><p className="mute" style={{ marginTop: 18 }}>Started with $100,000 paper money. Last run: {health}</p></div>
+      <div className="card glow"><Ico n="trend" /><div className="mute">Current value</div><div className="big" style={{ fontSize: '2.6rem', margin: '12px 0 4px' }}>{usd(equity)}</div><div className={cls(pnl)}>{usd(pnl)} ({pct(ret)})</div><p className="mute" style={{ marginTop: 18 }}>Started with $100,000 paper money. Last run: {health}</p></div>
       <div className="card"><div className="mute" style={{ marginBottom: 8 }}>Portfolio vs SPY</div><Chart series={[{ name: 'Portfolio', color: 'var(--acc)', vals: c.eq }, { name: 'SPY', color: 'var(--warn)', vals: c.spy }]} base={100000} h={200} /></div>
       <div style={{ display: 'grid', gap: 14 }}>
-        <div className="card" style={{ margin: 0 }}><div className="mute">Trades</div><div className="big">{trades.length}<span className="mute"> / 20 target</span></div></div>
+        <div className="card" style={{ margin: 0 }}><div className="mute"><Ico n="bolt" /> Trades</div><div className="big">{trades.length}<span className="mute"> / 20 target</span></div></div>
         <div className="card" style={{ margin: 0 }}><div className="mute">Win rate (beat SPY)</div><div className="big">{closed.length ? Math.round((wins / closed.length) * 100) + '%' : '-'}</div></div>
       </div>
     </div>
@@ -22,10 +22,11 @@ export default async function Home() {
     <div className="card scroll"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Entry</th><th>Entered</th><th>Status</th><th>Why</th></tr></thead><tbody>
       {open.length ? open.map(t => <tr key={t.id}><td><b>{t.symbol}</b><div className="mute">{t.source}</div></td><td>{t.qty}</td><td>{usd(n(t.entry_price))}</td><td>{day(t.entry_day)}</td><td>{t.status}</td><td>{t.reason}</td></tr>) : <tr><td colSpan={6} className="mute">No open positions.</td></tr>}</tbody></table></div>
     <div className="grid" style={{ marginTop: 14 }}>
-      <a className="card" href="/karthik"><b>Karthik</b><br /><span className="mute">Every trade, curve, conditions, run health, cost</span></a>
-      <a className="card" href="/learning"><b>Learning</b><br /><span className="mute">Source trust, rejected ledger, calibration, funnel</span></a>
-      <a className="card" href="/anand"><b>Anand</b><br /><span className="mute">Plain summary: return, vs SPY, win rate</span></a>
-      <a className="card" href="/settings"><b>Report settings</b><br /><span className="mute">Change where reports are sent</span></a>
+      <a className="card" href="/karthik"><Ico n="eye" /><br /><b>Karthik</b><br /><span className="mute">Every trade, curve, conditions, run health, cost</span></a>
+      <a className="card" href="/learning"><Ico n="brain" /><br /><b>Learning</b><br /><span className="mute">Source trust, rejected ledger, calibration, funnel</span></a>
+      <a className="card" href="/news"><Ico n="news" /><br /><b>News</b><br /><span className="mute">Every article read, screened and judged, with scores</span></a>
+      <a className="card" href="/anand"><Ico n="user" /><br /><b>Anand</b><br /><span className="mute">Plain summary: return, vs SPY, win rate</span></a>
+      <a className="card" href="/settings"><Ico n="mail" /><br /><b>Report settings</b><br /><span className="mute">Change where reports are sent</span></a>
     </div>
     <h2>Families</h2>
     <p>{Array.from({ length: 14 }, (_, i) => <a key={i} className="pill" href={`/family/${i + 1}`}>Family {i + 1}</a>)}</p>

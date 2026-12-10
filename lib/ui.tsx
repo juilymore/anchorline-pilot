@@ -28,17 +28,48 @@ svg text{fill:var(--mute);font-size:10px}
 input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
 button{cursor:pointer;background:var(--good);color:#04130b;border:0;font-weight:600}
 .foot{color:var(--mute);font-size:.8rem;margin-top:30px}
+
+body::before,body::after{content:"";position:fixed;z-index:-1;width:520px;height:520px;border-radius:50%;filter:blur(110px);opacity:.28;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+body::before{background:#1fbf7a;top:-180px;left:-120px}body::after{background:#5b5bff;bottom:-200px;right:-140px;animation-delay:-9s;opacity:.2}
+@keyframes drift{to{transform:translate(120px,90px) scale(1.15)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes spin3d{to{transform:rotateY(360deg)}}@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(51,194,122,.6)}100%{box-shadow:0 0 0 12px rgba(51,194,122,0)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes shine{to{background-position:200% 0}}
+main>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.16s}main>*:nth-child(5){animation-delay:.22s}main>*:nth-child(6){animation-delay:.28s}main>*:nth-child(n+7){animation-delay:.34s}
+.grid>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.grid>*:nth-child(2){animation-delay:.08s}.grid>*:nth-child(3){animation-delay:.16s}.grid>*:nth-child(4){animation-delay:.24s}
+.brand i{display:grid;place-items:center;background:linear-gradient(135deg,#43e08f,#1a9a5c);box-shadow:0 4px 16px rgba(51,194,122,.5);animation:spin3d 7s linear infinite;transform-style:preserve-3d;color:#04130b}
+.brand i svg{width:16px;height:16px}
+header nav a{display:inline-flex;align-items:center;gap:7px;transition:.2s}header nav a svg{width:16px;height:16px;transition:.25s}header nav a:hover svg{transform:translateY(-2px) scale(1.2);color:var(--good)}
+header nav a.on{color:var(--ink);border-bottom-color:var(--good)}
+.card{position:relative;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s;background:linear-gradient(160deg,#1c1d20,#141517);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 30px -12px rgba(0,0,0,.7)}
+.grid .card,a.card,.hero .card{transform-style:preserve-3d}
+.card:hover{transform:perspective(900px) translateY(-6px) rotateX(3deg) rotateY(-2deg);border-color:rgba(51,194,122,.45);box-shadow:0 24px 50px -14px rgba(51,194,122,.28),0 1px 0 rgba(255,255,255,.08) inset}
+.card.glow::before{content:"";position:absolute;inset:-1px;border-radius:19px;padding:1px;background:linear-gradient(120deg,transparent 30%,rgba(51,194,122,.7),transparent 70%) 0 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 4s linear infinite;pointer-events:none}
+.ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(51,194,122,.12);color:var(--good);margin-bottom:10px;transition:.3s}
+.ico svg{width:20px;height:20px}.card:hover .ico{transform:translateZ(30px) rotate(-8deg) scale(1.12);background:rgba(51,194,122,.25)}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:8px;animation:pulse 1.6s infinite}
+.big{background:linear-gradient(90deg,#fff,#b9f5d3 50%,#fff) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 6s linear infinite}
+.big.good,.big.bad{-webkit-text-fill-color:currentColor;background:none}
+tbody tr{transition:background .2s,transform .2s}tbody tr:hover{background:rgba(51,194,122,.07);transform:translateX(3px)}
+.pill{transition:.2s}.pill:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px -6px rgba(51,194,122,.4)}
+button{transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(51,194,122,.6)}
+svg path[data-line]{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s .3s ease-out forwards}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}svg path[data-line]{stroke-dasharray:none}}
 @media(max-width:820px){header.bar{gap:14px;padding:0 12px;overflow-x:auto}.acct{display:none}header nav{gap:16px}main{padding:12px}}
 `;
+
+const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', news: 'M4 5h13v14H6a2 2 0 01-2-2V5zM17 8h3v9a2 2 0 01-2 2M8 9h6M8 13h6', brain: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', mail: 'M3 6h18v12H3zM3 7l9 6 9-6' };
+export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] ?? P.bolt} /></svg>;
+export const Ico = ({ n }: { n: string }) => <span className="ico"><Icon n={n} /></span>;
 
 export function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   const started = new Date().toISOString().slice(0, 10) >= PILOT_START;
   return (<>
     <style dangerouslySetInnerHTML={{ __html: css }} />
     <header className="bar">
-      <a className="brand" href="/"><i />Anchorline</a>
-      <nav aria-label="main"><a href="/">Dashboard</a><a href="/karthik">Karthik</a><a href="/news">News</a><a href="/learning">Learning</a><a href="/anand">Anand</a><a href="/settings">Settings</a></nav>
-      <span className="acct">Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</span>
+      <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
+      <span className="acct"><span className="live" />Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</span>
     </header>
     <main>
       <h1>{title}</h1>
@@ -83,7 +114,7 @@ export function Chart({ series, w = 640, h = 220, base }: { series: { name: stri
       const pts = s.vals.map((v, j) => [X(j), Y(v)] as [number, number]).filter(p => Number.isFinite(p[1]));
       if (pts.length < 2) return null; const d = smooth(pts);
       return <g key={s.name}>{i === 1 && <path d={`${d}L${pts[pts.length - 1][0]},${h - 22}L${pts[0][0]},${h - 22}Z`} fill={`url(#g${i})`} />}
-        <path d={d} fill="none" stroke={COL[s.color] ?? s.color} strokeWidth="2.2" strokeLinecap="round" />
+        <path d={d} data-line pathLength={1} fill="none" stroke={COL[s.color] ?? s.color} strokeWidth="2.2" strokeLinecap="round" />
         <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="4" fill="#101015" stroke={COL[s.color] ?? s.color} strokeWidth="2" /></g>;
     })}
     {series.map((s, i) => <g key={s.name}><circle cx={pad + 4 + i * 130} cy={8} r="4" fill={COL[s.color] ?? s.color} /><text x={pad + 14 + i * 130} y={12}>{s.name}</text></g>)}
