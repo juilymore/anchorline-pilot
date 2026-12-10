@@ -55,10 +55,14 @@ tbody tr{transition:background .2s,transform .2s}tbody tr:hover{background:rgba(
 button{transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(51,194,122,.6)}
 svg path[data-line]{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s .3s ease-out forwards}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}svg path[data-line]{stroke-dasharray:none}}
+details.edit summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:var(--card2);border:1px solid var(--line);transition:.2s}
+details.edit summary::-webkit-details-marker{display:none}details.edit summary svg{width:16px;height:16px;color:var(--good)}details.edit summary:hover{border-color:var(--good);transform:translateY(-2px)}
+details.edit[open] summary{border-color:var(--good)}details.edit form{margin-top:14px;animation:rise .35s both}
+.dest{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.dest .big{font-size:1.5rem}
 @media(max-width:820px){header.bar{gap:14px;padding:0 12px;overflow-x:auto}.acct{display:none}header nav{gap:16px}main{padding:12px}}
 `;
 
-const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', news: 'M4 5h13v14H6a2 2 0 01-2-2V5zM17 8h3v9a2 2 0 01-2 2M8 9h6M8 13h6', brain: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', mail: 'M3 6h18v12H3zM3 7l9 6 9-6' };
+const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', news: 'M4 5h13v14H6a2 2 0 01-2-2V5zM17 8h3v9a2 2 0 01-2 2M8 9h6M8 13h6', brain: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4' };
 export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] ?? P.bolt} /></svg>;
 export const Ico = ({ n }: { n: string }) => <span className="ico"><Icon n={n} /></span>;
 
