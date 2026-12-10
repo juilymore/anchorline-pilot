@@ -8,7 +8,8 @@
     "start": "next start",
     "migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "evals": "tsx --env-file=.env.local scripts/evals.ts",
-    "tick": "tsx --env-file=.env.local scripts/local-tick.ts"
+    "tick": "tsx --env-file=.env.local scripts/local-tick.ts",
+    "livetest": "tsx --env-file=.env.local scripts/live-test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
