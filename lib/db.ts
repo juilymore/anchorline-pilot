@@ -47,6 +47,10 @@ export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS mail_state (key text PRIMARY KEY, value text, updated_at timestamptz DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS idx_cand_day ON candidates(day)`,
   `CREATE TABLE IF NOT EXISTS latency(id serial PRIMARY KEY, trade_id int, seconds int)`,
+  `ALTER TABLE emails ADD COLUMN IF NOT EXISTS to_addr text`,
+  `ALTER TABLE emails ADD COLUMN IF NOT EXISTS body text`,
+  `ALTER TABLE emails ADD COLUMN IF NOT EXISTS result text`,
+  `ALTER TABLE emails ADD COLUMN IF NOT EXISTS error text`,
 ];
 
 export async function migrate() {

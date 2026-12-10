@@ -17,7 +17,7 @@ a{color:var(--good)}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin:12px 0;color:var(--ink);text-decoration:none}
 a.card:hover{background:var(--card2)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.grid .card{margin:0}
-.big{font-size:2rem;font-weight:500;letter-spacing:-.02em}.mute{color:var(--mute);font-size:.85rem}
+.big{font-size:clamp(1.5rem,6.2vw,2rem);font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow-wrap:normal}.mute{color:var(--mute);font-size:.85rem}
 .good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}.scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.87rem}
 th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400;font-size:.78rem;white-space:nowrap}
@@ -48,8 +48,7 @@ header nav a.on{color:var(--ink);border-bottom-color:var(--good)}
 .ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(51,194,122,.12);color:var(--good);margin-bottom:10px;transition:.3s}
 .ico svg{width:20px;height:20px}.card:hover .ico{transform:translateZ(30px) rotate(-8deg) scale(1.12);background:rgba(51,194,122,.25)}
 .live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:8px;animation:pulse 1.6s infinite}
-.big{background:linear-gradient(90deg,#fff,#b9f5d3 50%,#fff) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 6s linear infinite}
-.big.good,.big.bad{-webkit-text-fill-color:currentColor;background:none}
+.big:not(.good):not(.bad){color:#fff}
 tbody tr{transition:background .2s,transform .2s}tbody tr:hover{background:rgba(51,194,122,.07);transform:translateX(3px)}
 .pill{transition:.2s}.pill:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px -6px rgba(51,194,122,.4)}
 button{transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(51,194,122,.6)}
@@ -59,10 +58,31 @@ details.edit summary{list-style:none;cursor:pointer;display:inline-flex;align-it
 details.edit summary::-webkit-details-marker{display:none}details.edit summary svg{width:16px;height:16px;color:var(--good)}details.edit summary:hover{border-color:var(--good);transform:translateY(-2px)}
 details.edit[open] summary{border-color:var(--good)}details.edit form{margin-top:14px;animation:rise .35s both}
 .dest{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.dest .big{font-size:1.5rem}
-@media(max-width:820px){header.bar{gap:14px;padding:0 12px;overflow-x:auto}.acct{display:none}header nav{gap:16px}main{padding:12px}}
+.burger,.navt{display:none}
+.hero3{display:grid;grid-template-columns:minmax(240px,1fr) minmax(280px,2fr) minmax(200px,1fr);gap:14px}.hero3>*{margin:0}
+.stack{display:grid;gap:14px}
+html,body{max-width:100%;overflow-x:hidden}
+.scroll{max-width:100%;-webkit-overflow-scrolling:touch}
+header nav{overflow-x:auto;scrollbar-width:none}header nav a{white-space:nowrap}
+@media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
+@media(max-width:700px){
+ header.bar{position:sticky;gap:10px;padding:0 14px;height:56px;flex-wrap:nowrap}
+ .burger{display:inline-grid;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:12px;background:var(--card2);cursor:pointer}
+ .burger svg{width:22px;height:22px}
+ header nav{display:none;position:absolute;left:0;right:0;top:56px;flex-direction:column;gap:0;background:#0a0a0c;border-bottom:1px solid var(--line);padding:6px 14px 12px;overflow:visible;z-index:60}
+ .navt:checked~nav{display:flex}
+ header nav a{padding:12px 4px;border-bottom:1px solid var(--line);font-size:1rem}
+ main{padding:12px 12px 32px}h1{font-size:1.3rem}
+ .hero3,.grid{grid-template-columns:1fr!important}
+ .card{padding:14px 16px;border-radius:16px}
+ .card:hover{transform:none}
+ th,td{padding:9px 8px}
+ table{font-size:.8rem}
+ .dest .big{font-size:1.1rem;white-space:normal;word-break:break-all}
+}
 `;
 
-const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', news: 'M4 5h13v14H6a2 2 0 01-2-2V5zM17 8h3v9a2 2 0 01-2 2M8 9h6M8 13h6', brain: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4' };
+const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', news: 'M4 5h13v14H6a2 2 0 01-2-2V5zM17 8h3v9a2 2 0 01-2 2M8 9h6M8 13h6', brain: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4', menu: 'M4 7h16M4 12h16M4 17h16', rules: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' };
 export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] ?? P.bolt} /></svg>;
 export const Ico = ({ n }: { n: string }) => <span className="ico"><Icon n={n} /></span>;
 
@@ -72,7 +92,8 @@ export function Shell({ title, children }: { title: string; children: React.Reac
     <style dangerouslySetInnerHTML={{ __html: css }} />
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
-      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
+      <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
       <span className="acct"><span className="live" />Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</span>
     </header>
     <main>

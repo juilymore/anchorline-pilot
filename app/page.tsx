@@ -10,10 +10,10 @@ export default async function Home() {
   const open = trades.filter(t => ['open', 'pending', 'closing'].includes(t.status)); const closed = trades.filter(t => t.status === 'closed'); const wins = closed.filter(t => t.win).length;
   const ret = equity / 100000 - 1; const pnl = equity - 100000;
   return (<Shell title="Dashboard">
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(260px,1fr) minmax(300px,2fr) minmax(220px,1fr)' }}>
+    <div className="hero3">
       <div className="card glow"><Ico n="trend" /><div className="mute">Current value</div><div className="big" style={{ fontSize: '2.6rem', margin: '12px 0 4px' }}>{usd(equity)}</div><div className={cls(pnl)}>{usd(pnl)} ({pct(ret)})</div><p className="mute" style={{ marginTop: 18 }}>Started with $100,000 paper money. Last run: {health}</p></div>
       <div className="card"><div className="mute" style={{ marginBottom: 8 }}>Portfolio vs SPY</div><Chart series={[{ name: 'Portfolio', color: 'var(--acc)', vals: c.eq }, { name: 'SPY', color: 'var(--warn)', vals: c.spy }]} base={100000} h={200} /></div>
-      <div style={{ display: 'grid', gap: 14 }}>
+      <div className="stack">
         <div className="card" style={{ margin: 0 }}><div className="mute"><Ico n="bolt" /> Trades</div><div className="big">{trades.length}<span className="mute"> / 20 target</span></div></div>
         <div className="card" style={{ margin: 0 }}><div className="mute">Win rate (beat SPY)</div><div className="big">{closed.length ? Math.round((wins / closed.length) * 100) + '%' : '-'}</div></div>
       </div>
@@ -25,6 +25,8 @@ export default async function Home() {
       <a className="card" href="/karthik"><Ico n="eye" /><br /><b>Karthik</b><br /><span className="mute">Every trade, curve, conditions, run health, cost</span></a>
       <a className="card" href="/learning"><Ico n="brain" /><br /><b>Learning</b><br /><span className="mute">Source trust, rejected ledger, calibration, funnel</span></a>
       <a className="card" href="/news"><Ico n="news" /><br /><b>News</b><br /><span className="mute">Every article read, screened and judged, with scores</span></a>
+      <a className="card" href="/email"><Ico n="mail" /><br /><b>Email log</b><br /><span className="mute">Instructions received, changes made, reports and replies sent</span></a>
+      <a className="card" href="/approach"><Ico n="rules" /><br /><b>Approach</b><br /><span className="mute">The rules, gates and values in force</span></a>
       <a className="card" href="/anand"><Ico n="user" /><br /><b>Anand</b><br /><span className="mute">Plain summary: return, vs SPY, win rate</span></a>
       <a className="card" href="/settings"><Ico n="mail" /><br /><b>Report settings</b><br /><span className="mute">Change where reports are sent</span></a>
     </div>

@@ -80,3 +80,20 @@ export async function reportTo(): Promise<string> {
   const v = typeof s?.value === 'string' ? s.value : process.env.REPORT_TO_OVERRIDE || 'default (squad_1 from 14 Dec; owner mailbox before)';
   return v.includes('@') ? v.replace(/^(.).*(@.*)$/, '$1***$2') : v;
 }
+
+// ---------- email evidence ----------
+export const maskAddr = (a: string | null | undefined) => (!a ? '-' : /@pg27\.mesaschool\.co$/i.test(a) ? a : a.replace(/^(.).*(@.*)$/, '$1***$2'));
+export async function emailEvidence(limit = 100) {
+  const received = await q(`SELECT id, message_id, from_addr, subject, received_at, authorised, verdict, parsed, applied, replied FROM emails WHERE direction='in' ORDER BY received_at DESC LIMIT ${limit}`);
+  const sent = await q(`SELECT id, received_at AS sent_at, to_addr, subject, result, error, body FROM emails WHERE direction='out' ORDER BY received_at DESC LIMIT ${limit}`);
+  const conds = await q(`SELECT id, set_at, expires_on, note, value FROM conditions ORDER BY id DESC LIMIT 30`);
+  const ok = await q1(`SELECT value, updated_at FROM mail_state WHERE key='last_ok_at'`);
+  const reports = await q(`SELECT day, kind, sent_at, to_addr, late, subject FROM reports ORDER BY id DESC LIMIT 30`);
+  return { received, sent, conds, lastRead: ok?.value ?? null, reports };
+}
+export async function latestRunDetail() {
+  const r = await q1(`SELECT id, started_at, finished_at, trigger, ok, summary FROM runs ORDER BY id DESC LIMIT 1`);
+  const today = await q1(`SELECT count(*)::int n, count(*) FILTER (WHERE ok)::int ok FROM runs WHERE started_at::date = now()::date`);
+  const total = await q1(`SELECT count(*)::int n FROM runs`);
+  return { last: r, today, total: total?.n ?? 0 };
+}

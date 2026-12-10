@@ -13,9 +13,12 @@ export const smtpMailer: Mailer = {
   async send(to, subject, text, opts) {
     const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword } });
-    const info = await tr.sendMail({ from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) });
+    const hdr = { from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) };
+    let info: any;
+    try { info = await tr.sendMail(hdr); }
+    catch (err) { try { await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,to_addr,body,result,error) VALUES($1,'out',$2,$3,false,$4,$5,'failed',$6)`, ['failed-' + Date.now(), e.gmailAddress, subject, to, text.slice(0, 6000), String((err as Error).message).slice(0, 300)]); } catch {} throw err; }
     const id = String(info.messageId);
-    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised) VALUES($1,'out',$2,$3,false) ON CONFLICT DO NOTHING`, [id, e.gmailAddress, subject]);
+    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,to_addr,body,result) VALUES($1,'out',$2,$3,false,$4,$5,'sent') ON CONFLICT (message_id) DO UPDATE SET to_addr=$4, body=$5, result='sent'`, [id, e.gmailAddress, subject, to, text.slice(0, 6000)]);
     return id;
   },
 };
