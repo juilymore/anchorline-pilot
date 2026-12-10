@@ -86,10 +86,10 @@ const runTick = async (label: string) => { await q(`DELETE FROM lease`); const o
 
   await sc('L05', 'Same news again buys nothing (no duplicate)', async () => {
     const before = (await openOrders()).length; nextNews = { symbol: 'AAPL', headline: 'Apple raises full-year guidance', quote: 'Apple raised full-year revenue guidance well above prior expectations.' };
-    const k = await q1(`SELECT news_key FROM news_items LIMIT 1`); await q(`DELETE FROM news_items`); // simulate re-read of the same story: new link, same symbol and day is bought only once per story key; a re-read of the same link must not buy
+    await q(`DELETE FROM news_items`); // simulate re-read of the same story: new link, same symbol and day is bought only once per story key; a re-read of the same link must not buy
     const { r } = await buy('AAPL', 'Apple raises full-year guidance', 'Apple raised full-year revenue guidance well above prior expectations.');
     // a fresh link is a new story to the system, so the real guard here is the position/duplicate-symbol gate
-    must(r.ordered === 0, 'second order was placed for the same symbol'); must((await openOrders()).length === before, 'open orders changed'); void k; return 'blocked'; });
+    must(r.ordered === 0, 'second order was placed for the same symbol'); must((await openOrders()).length === before, 'open orders changed'); return 'blocked'; });
 
   const gateTest = async (id: string, name: string, cond: any, sym: string, head: string, quote: string, expectGate?: RegExp, src?: any) =>
     sc(id, name, async () => { await setCond(cond); const posBefore = (await positions()).length, ordBefore = (await openOrders()).length; const { r, c } = await buy(sym, head, quote, src);
