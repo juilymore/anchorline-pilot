@@ -37,7 +37,7 @@ export function Shell({ title, children }: { title: string; children: React.Reac
     <style dangerouslySetInnerHTML={{ __html: css }} />
     <header className="bar">
       <a className="brand" href="/"><i />Anchorline</a>
-      <nav aria-label="main"><a href="/">Dashboard</a><a href="/karthik">Karthik</a><a href="/learning">Learning</a><a href="/anand">Anand</a><a href="/settings">Settings</a></nav>
+      <nav aria-label="main"><a href="/">Dashboard</a><a href="/karthik">Karthik</a><a href="/news">News</a><a href="/learning">Learning</a><a href="/anand">Anand</a><a href="/settings">Settings</a></nav>
       <span className="acct">Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</span>
     </header>
     <main>
