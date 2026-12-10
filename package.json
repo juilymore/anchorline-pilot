@@ -9,6 +9,7 @@
     "migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "evals": "tsx --env-file=.env.local scripts/evals.ts",
     "tick": "tsx --env-file=.env.local scripts/local-tick.ts",
+    "preview": "tsx --env-file=.env.local scripts/preview.ts",
     "livetest": "tsx --env-file=.env.local scripts/live-test.ts"
   },
   "dependencies": {

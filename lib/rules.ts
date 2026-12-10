@@ -128,13 +128,15 @@ const fail = (gate: string, reason: string): GateResult => ({ pass: false, gate,
 
 export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   const { cfg, now } = ctx; const j = c.judge;
-  if (!ctx.tradingDayOk || ctx.today < ctx.profileWindow.start || ctx.today > ctx.profileWindow.end) return fail('date_window', `orders only allowed ${ctx.profileWindow.start} to ${ctx.profileWindow.end} on trading days`);
+  // In a dry run no order can be placed, so the time/ops gates are skipped to preview which stories pass on their merits.
+  const live = !ctx.dryRun;
+  if (live && (!ctx.tradingDayOk || ctx.today < ctx.profileWindow.start || ctx.today > ctx.profileWindow.end)) return fail('date_window', `orders only allowed ${ctx.profileWindow.start} to ${ctx.profileWindow.end} on trading days`);
   if (cfg.halt_buys) return fail('halted', 'new buys are halted by a condition');
-  if (ctx.inboxFreshHours === null || ctx.inboxFreshHours > cfg.inbox_max_stale_h) return fail('inbox_stale', 'inbox has not been read successfully in the last 3 hours');
+  if (live && (ctx.inboxFreshHours === null || ctx.inboxFreshHours > cfg.inbox_max_stale_h)) return fail('inbox_stale', 'inbox has not been read successfully in the last 3 hours');
   if (ctx.dayChangePctAccount <= -cfg.daily_loss_halt_pct) return fail('daily_loss', `equity down ${ctx.dayChangePctAccount.toFixed(2)}% on the day`);
-  if (!ctx.marketOpen) return fail('market_closed', 'market is not open');
-  if (ctx.minutesSinceOpen < cfg.first_minutes_block) return fail('open_blackout', `first ${cfg.first_minutes_block} minutes of the session`);
-  if (ctx.minutesToClose < cfg.last_minutes_block) return fail('close_blackout', `last ${cfg.last_minutes_block} minutes of the session`);
+  if (live && !ctx.marketOpen) return fail('market_closed', 'market is not open');
+  if (live && ctx.minutesSinceOpen < cfg.first_minutes_block) return fail('open_blackout', `first ${cfg.first_minutes_block} minutes of the session`);
+  if (live && ctx.minutesToClose < cfg.last_minutes_block) return fail('close_blackout', `last ${cfg.last_minutes_block} minutes of the session`);
   if (!c.publishedAt) return fail('stale_news', 'no publication time');
   const ageH = (now.getTime() - c.publishedAt.getTime()) / 3_600_000;
   if (ageH > cfg.news_max_age_h || ageH < -0.1) return fail('stale_news', `published ${ageH.toFixed(1)}h ago (limit ${cfg.news_max_age_h}h)`);
