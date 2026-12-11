@@ -64,6 +64,14 @@ details.edit[open] summary{border-color:var(--good)}details.edit form{margin-top
 html,body{max-width:100%;overflow-x:hidden}
 .scroll{max-width:100%;-webkit-overflow-scrolling:touch}
 header nav{overflow-x:auto;scrollbar-width:none}header nav a{white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:.74rem;line-height:1.5;border:1px solid var(--line);background:var(--card2);color:var(--mute);white-space:nowrap}
+.chip.good{color:var(--good);background:rgba(51,194,122,.1);border-color:rgba(51,194,122,.35)}.chip.bad{color:var(--bad);background:rgba(240,87,91,.1);border-color:rgba(240,87,91,.35)}
+.h2i{display:flex;align-items:center;gap:10px}.h2i .ico{margin:0;width:30px;height:30px;border-radius:10px}.h2i .ico svg{width:16px;height:16px}
+.mlist{display:grid;gap:10px;margin:10px 0}.mrow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:14px 18px;margin:0}.mrow .ico{margin:0}
+.mrow .top{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.mrow .chips{display:flex;gap:6px;flex-wrap:wrap}.mrow .subj{font-weight:550;word-break:break-word}
+.kv{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 14px;font-size:.84rem;margin-top:10px}.kv>span:nth-child(odd){color:var(--mute)}.kv>span{word-break:break-word}
+.mrow details.edit summary{padding:3px 12px;font-size:.78rem;margin-top:8px}.mrow pre{white-space:pre-wrap;font-size:.78rem;color:var(--mute);max-width:640px;overflow-wrap:anywhere}
+.empty{display:flex;gap:16px;align-items:flex-start}.empty .ico{margin:0;flex:none}
 @media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
 @media(max-width:700px){
  header.bar{position:sticky;gap:10px;padding:0 14px;height:56px;flex-wrap:nowrap}
@@ -76,6 +84,7 @@ header nav{overflow-x:auto;scrollbar-width:none}header nav a{white-space:nowrap}
  .hero3,.grid{grid-template-columns:1fr!important}
  .card{padding:14px 16px;border-radius:16px}
  .card:hover{transform:none}
+ .mrow{grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px 14px}.mrow .ico{width:34px;height:34px}.kv{grid-template-columns:1fr;gap:0}.kv>span:nth-child(odd){margin-top:6px}
  th,td{padding:9px 8px}
  table{font-size:.8rem}
  .dest .big{font-size:1.1rem;white-space:normal;word-break:break-all}

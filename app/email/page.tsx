@@ -1,4 +1,4 @@
-import { Shell, dt } from '@/lib/ui';
+import { Shell, Ico, dt } from '@/lib/ui';
 import { emailEvidence, reportTo } from '@/lib/dash';
 import { SenderCard, ReceivedTable, SentTable } from '@/lib/emailview';
 import { describeConditions } from '@/lib/report';
@@ -9,17 +9,22 @@ export default async function EmailPage() {
     const [ev, to] = await Promise.all([emailEvidence(200), reportTo()]); const cfg = await loadConfig(new Date().toISOString().slice(0, 10));
     const real = ev.conds.filter((c: any) => c.note !== 'live test');
     return (<Shell title="Email log">
-      <SenderCard lastRead={ev.lastRead} to={to} />
-      <div className="grid" style={{ marginTop: 12 }}>
-        <div className="card"><div className="mute">Received from the authorised sender</div><div className="big">{ev.received.length}</div></div>
-        <div className="card"><div className="mute">Sent by the system</div><div className="big">{ev.sent.length}</div></div>
-        <div className="card"><div className="mute">Condition changes made by email</div><div className="big">{real.length}</div></div></div>
-      <h2>Emails received and what they did</h2><ReceivedTable rows={ev.received} />
-      <h2>Conditions in force now</h2><div className="card"><p>{describeConditions(cfg)}</p><p className="mute">Defaults plus every non-expired condition below, replayed in order (a later email overrides an earlier one).</p></div>
-      <h2>Change history: approach changes made by email</h2>
-      {real.length ? <div className="card scroll"><table><thead><tr><th>When</th><th>Request</th><th>Applied values</th><th>Expires</th></tr></thead><tbody>{real.map((c: any) => <tr key={c.id}><td>{dt(c.set_at)}</td><td>{c.note ?? ''}</td><td><code style={{ fontSize: '.78rem' }}>{JSON.stringify(Object.fromEntries(Object.entries(c.value ?? {}).filter(([k, v]) => v !== undefined && v !== null && k !== 'is_change' && !(Array.isArray(v) && !v.length)))).slice(0, 220)}</code></td><td>{c.expires_on ? String(c.expires_on).slice(0, 10) : 'no expiry'}</td></tr>)}</tbody></table></div>
-        : <div className="card"><b>No condition has been changed by email.</b><p className="mute">The system is running on its default approach (see the Approach page).</p></div>}
-      <h2>Reports and replies sent</h2><SentTable rows={ev.sent} />
+      <div className="hero3" style={{ gridTemplateColumns: 'minmax(280px,2fr) minmax(220px,1fr) minmax(220px,1fr)' }}>
+        <SenderCard lastRead={ev.lastRead} to={to} />
+        <div className="stack">
+          <div className="card" style={{ margin: 0 }}><Ico n="mail" /><div className="mute">Received from the authorised sender</div><div className="big">{ev.received.length}</div></div>
+          <div className="card" style={{ margin: 0 }}><Ico n="bolt" /><div className="mute">Sent by the system</div><div className="big">{ev.sent.length}</div></div></div>
+        <div className="card" style={{ margin: 0 }}><Ico n="rules" /><div className="mute">Condition changes made by email</div><div className="big">{real.length}</div><p className="mute" style={{ marginTop: 10 }}>{real.length ? 'See the change history below.' : 'None yet: running on the default approach.'}</p></div>
+      </div>
+      <h2 className="h2i"><Ico n="mail" />Emails received and what they did</h2><ReceivedTable rows={ev.received} />
+      <h2 className="h2i"><Ico n="rules" />Conditions in force now</h2><div className="card"><p style={{ marginTop: 0 }}>{describeConditions(cfg)}</p><p className="mute">Defaults plus every non-expired condition below, replayed in order (a later email overrides an earlier one).</p></div>
+      <h2 className="h2i"><Ico n="pencil" />Change history: approach changes made by email</h2>
+      {real.length ? <div className="mlist">{real.map((c: any) => <div key={c.id} className="card mrow"><Ico n="pencil" /><div>
+        <div className="top"><span className="subj">{c.note ?? ''}</span><span className="chips"><span className="chip">{c.expires_on ? 'expires ' + String(c.expires_on).slice(0, 10) : 'no expiry'}</span></span></div>
+        <div className="mute">{dt(c.set_at)}</div>
+        <code style={{ fontSize: '.78rem', display: 'block', marginTop: 8, overflowWrap: 'anywhere', color: 'var(--mute)' }}>{JSON.stringify(Object.fromEntries(Object.entries(c.value ?? {}).filter(([k, v]) => v !== undefined && v !== null && k !== 'is_change' && !(Array.isArray(v) && !v.length)))).slice(0, 220)}</code></div></div>)}</div>
+        : <div className="card empty"><Ico n="rules" /><div><b>No condition has been changed by email.</b><p className="mute">The system is running on its default approach (see the Approach page).</p></div></div>}
+      <h2 className="h2i"><Ico n="bolt" />Reports and replies sent</h2><SentTable rows={ev.sent} />
       <p className="mute">Every send is recorded with its time, recipient and result. Earlier sends, including the [SAMPLE] reports, were recovered from the Gmail Sent folder.</p>
     </Shell>);
   } catch { return <Shell title="Email log"><div className="card bad">Data temporarily unavailable.</div></Shell>; }

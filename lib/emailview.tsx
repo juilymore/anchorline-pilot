@@ -1,5 +1,5 @@
 import { AUTHORISED_SENDER } from './mailrules';
-import { dt } from './ui';
+import { dt, Ico } from './ui';
 import { maskAddr } from './dash';
 
 const FIELD: Record<string, string> = { max_position_pct: 'position size %', min_cash_pct: 'cash floor %', max_hold_days: 'max hold days', max_new_buys_per_day: 'buys per day', max_open_positions: 'open positions', stop_loss_pct: 'stop loss %', take_profit_pct: 'take profit %', min_confidence: 'min confidence', halt_buys: 'halt buys', sell_all: 'sell all', sell_symbols: 'sell symbols', banned_symbols: 'banned symbols', only_symbols: 'only symbols', banned_sectors: 'banned sectors', only_sectors: 'only sectors', banned_sources: 'banned sources', only_sources: 'only sources', free_text_rules: 'free-text rule', extra_report_content: 'extra report content', expiry_date: 'expires' };
@@ -15,27 +15,34 @@ export function authLine(r: any): { ok: boolean; text: string } {
 const kindOf = (subject: string) => (/^\[SAMPLE\]/i.test(subject) ? 'sample report' : /^re:/i.test(subject) ? 'reply to an email' : /report/i.test(subject) ? 'daily report' : 'other');
 
 export function SenderCard({ lastRead, to }: { lastRead: string | null; to: string }) {
-  return (<div className="card glow"><div className="mute">Authorised sender (the only address that can change conditions)</div>
-    <div className="big" style={{ fontSize: '1.4rem', wordBreak: 'break-all' }}>{AUTHORISED_SENDER}</div>
-    <p className="mute" style={{ marginTop: 10 }}>Mail from any other address is never read for instructions. Mail from this address is accepted only if the From header matches exactly, there is no SPF/DKIM/DMARC failure, and it is not a group relay or an echo of our own mail. Reports and replies go to <b>{to}</b>. Mailbox last read successfully: <b>{lastRead ? dt(lastRead) : 'never'}</b>.</p></div>);
+  return (<div className="card glow"><Ico n="mail" /><div className="mute"><span className="live" />Authorised sender: the only address that can change conditions</div>
+    <div className="big" style={{ fontSize: 'clamp(1.05rem,4.6vw,1.5rem)', wordBreak: 'break-all', whiteSpace: 'normal', margin: '8px 0 12px' }}>{AUTHORISED_SENDER}</div>
+    <div className="kv"><span>Accepted when</span><span>the From header matches exactly, there is no SPF/DKIM/DMARC failure, and it is not a group relay or an echo of our own mail</span>
+      <span>Other senders</span><span>never read for instructions</span>
+      <span>Reports go to</span><span><b>{to}</b></span>
+      <span>Mailbox last read</span><span><b>{lastRead ? dt(lastRead) : 'never'}</b></span></div></div>);
 }
 
+const Chip = ({ ok, children }: { ok?: boolean | null; children: any }) => <span className={'chip' + (ok === true ? ' good' : ok === false ? ' bad' : '')}>{children}</span>;
+
 export function ReceivedTable({ rows }: { rows: any[] }) {
-  if (!rows.length) return (<div className="card"><b>No email has arrived from the authorised sender yet.</b><p className="mute">So nothing has been parsed, no conditions have been changed by email, and no reply has been needed. The mailbox is checked on every run; the moment a message from {AUTHORISED_SENDER} arrives it appears here with its time, whether it authenticated, what was parsed, what changed or was refused, and the reply.</p></div>);
-  return (<div className="card scroll"><table><thead><tr><th>Received</th><th>From / subject</th><th>Authenticated</th><th>Parsed</th><th>Changed</th><th>Refused / adjusted</th><th>Reply</th></tr></thead><tbody>
-    {rows.map(r => { const a = authLine(r); const ap = r.applied ?? {}; return (<tr key={r.id}><td>{dt(r.received_at)}</td><td>{r.from_addr}<div className="mute">{String(r.subject).slice(0, 100)}</div></td>
-      <td className={a.ok ? 'good' : 'bad'}>{a.ok ? 'Yes' : 'No'}<div className="mute">{a.text}</div></td><td>{parsedLine(r.parsed)}</td>
-      <td>{ap.question ? 'nothing (question)' : (ap.changed ?? []).length ? (ap.changed as string[]).map((x, i) => <div key={i}>{x}</div>) : r.authorised ? 'nothing' : '-'}</td>
-      <td>{[...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)].map((x: string, i: number) => <div key={i} className="bad">{x}</div>)}{!(ap.refused ?? []).length && !(ap.clamped ?? []).length ? '-' : null}</td>
-      <td className={r.replied ? 'good' : 'mute'}>{r.replied ? 'sent (see sent mail below)' : r.authorised ? 'not sent yet' : 'none (not authorised)'}</td></tr>); })}</tbody></table></div>);
+  if (!rows.length) return (<div className="card empty"><Ico n="mail" /><div><b>No email has arrived from the authorised sender yet.</b><p className="mute">So nothing has been parsed, no conditions have been changed by email, and no reply has been needed. The mailbox is checked on every run; the moment a message from {AUTHORISED_SENDER} arrives it appears here with its time, whether it authenticated, what was parsed, what changed or was refused, and the reply.</p></div></div>);
+  return (<div className="mlist">{rows.map(r => { const a = authLine(r); const ap = r.applied ?? {}; const changed: string[] = ap.question ? [] : (ap.changed ?? []); const refused: string[] = [...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)];
+    return (<div key={r.id} className="card mrow"><Ico n="mail" /><div>
+      <div className="top"><span className="subj">{String(r.subject).slice(0, 100)}</span><span className="chips"><Chip ok={a.ok}>{a.ok ? 'Authenticated' : 'Not authenticated'}</Chip><Chip ok={r.replied ? true : null}>{r.replied ? 'Reply sent' : r.authorised ? 'Reply pending' : 'No reply'}</Chip></span></div>
+      <div className="mute">{dt(r.received_at)} &middot; from {r.from_addr}</div>
+      <div className="kv"><span>Authentication</span><span className={a.ok ? 'good' : 'bad'}>{a.text}</span>
+        <span>Parsed</span><span>{parsedLine(r.parsed)}</span>
+        <span>Changed</span><span>{ap.question ? 'nothing (question)' : changed.length ? changed.map((x, i) => <div key={i}>{x}</div>) : r.authorised ? 'nothing' : '-'}</span>
+        <span>Refused / adjusted</span><span>{refused.length ? refused.map((x, i) => <div key={i} className="bad">{x}</div>) : '-'}</span></div></div></div>); })}</div>);
 }
 
 export function SentTable({ rows }: { rows: any[] }) {
-  if (!rows.length) return <div className="card"><b>The system has not sent any email yet.</b></div>;
-  return (<div className="card scroll"><table><thead><tr><th>Sent</th><th>Kind</th><th>To</th><th>Subject</th><th>Result</th></tr></thead><tbody>
-    {rows.map(r => (<tr key={r.id}><td>{dt(r.sent_at)}</td><td>{kindOf(String(r.subject))}</td><td>{maskAddr(r.to_addr)}</td>
-      <td>{String(r.subject).slice(0, 110)}{r.body ? <details className="edit" style={{ marginTop: 6 }}><summary style={{ padding: '3px 12px', fontSize: '.78rem' }}>Show text</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: '.78rem', color: 'var(--mute)', maxWidth: 560 }}>{String(r.body)}</pre></details> : null}</td>
-      <td className={r.result === 'failed' ? 'bad' : 'good'}>{r.result ?? 'sent'}{r.error ? <div className="mute">{String(r.error).slice(0, 100)}</div> : null}</td></tr>))}</tbody></table></div>);
+  if (!rows.length) return <div className="card empty"><Ico n="mail" /><div><b>The system has not sent any email yet.</b></div></div>;
+  return (<div className="mlist">{rows.map(r => { const failed = r.result === 'failed'; return (<div key={r.id} className="card mrow"><Ico n="mail" /><div>
+    <div className="top"><span className="subj">{String(r.subject).slice(0, 110)}</span><span className="chips"><Chip>{kindOf(String(r.subject))}</Chip><Chip ok={!failed}>{r.result ?? 'sent'}</Chip></span></div>
+    <div className="mute">{dt(r.sent_at)} &middot; to {maskAddr(r.to_addr)}{r.error ? <> &middot; <span className="bad">{String(r.error).slice(0, 100)}</span></> : null}</div>
+    {r.body ? <details className="edit"><summary>Show text</summary><pre>{String(r.body)}</pre></details> : null}</div></div>); })}</div>);
 }
 
 const ago = (x: any) => { if (!x) return ''; const m = Math.round((Date.now() - new Date(x).getTime()) / 60000); return m < 1 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
