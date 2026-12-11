@@ -23,6 +23,13 @@ export default function TestPage() {
         <div className="card" style={{ margin: 0 }}><Ico n="trend" /><div className="mute">Net result of the round trips</div><div className={'big ' + (net >= 0 ? 'good' : 'bad')}>{usd(net)}</div></div></div>
       <div className="card"><Ico n="home" /><div className="mute">Account now</div><div className="big">{usd(d.account.equity)}</div><p className="mute" style={{ marginTop: 10 }}>{d.account.positions} open positions. The test ends flat on purpose (it includes a sell-all check). Started at {d.run ? usd(d.run.startEquity) : ''}.</p></div>
     </div>
+    <h2 className="h2i"><Ico n="news" />Real end-to-end run: real news, nothing faked</h2>
+    <div className="card"><p style={{ marginTop: 0 }}>Run on the test account with real feeds, real Gemini screening and judging, the real rules and real orders. Rule-forcing scenarios below fake the news; this run does not. It judged real Benzinga stories and applied the same gates the pilot uses.</p></div>
+    <div className="mlist">{d.trades.filter((t: any) => !String(t.headline ?? '').match(/raises (full-year )?(guidance|outlook)/i)).map((t: any, i: number) => (<div key={i} className="card mrow"><Ico n="trend" /><div>
+      <div className="top"><span className="subj">Bought {t.symbol}: {String(t.headline).slice(0, 110)}</span><span className="chips"><span className="chip good">{t.qty} shares</span><span className="chip">{t.status}</span></span></div>
+      <div className="mute">{String(t.reason ?? '').slice(0, 220)}</div></div></div>))}</div>
+    <div className="card scroll"><div className="mute" style={{ marginBottom: 8 }}>Real candidates the gates turned down, and why</div><table><thead><tr><th>Symbol</th><th>Gate</th><th>Reason</th><th>Confidence</th></tr></thead><tbody>
+      {d.rejections.filter((r: any) => ['not_tradable', 'acquisition_target', 'price_floor'].includes(r.gate)).map((r: any, i: number) => <tr key={i}><td><b>{r.symbol}</b></td><td>{r.gate}</td><td>{r.reason}</td><td>{r.confidence}</td></tr>)}</tbody></table></div>
     <h2 className="h2i"><Ico n="rules" />What was checked</h2>
     <div className="mlist">{d.scenarios.map((s: any) => (<div key={s.id} className="card mrow"><Ico n={s.pass ? 'bolt' : 'eye'} /><div>
       <div className="top"><span className="subj">{s.name}</span><span className="chips"><span className={'chip ' + (s.pass ? 'good' : 'bad')}>{s.pass ? 'PASS' : 'FAIL'}</span><span className="chip">{s.id}</span></span></div>

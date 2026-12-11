@@ -124,9 +124,9 @@
  ],
  "account": {
   "number": "PA31DT70U",
-  "equity": 99972.8,
-  "cash": 99972.8,
-  "positions": 0
+  "equity": 99969.28,
+  "cash": 94086.04,
+  "positions": 1
  },
  "orders": [
   {
@@ -208,6 +208,14 @@
    "qty": 22,
    "px": 135.3,
    "type": "market"
+  },
+  {
+   "t": "2026-12-11T18:20:06.342515Z",
+   "side": "buy",
+   "symbol": "DTE",
+   "qty": 44,
+   "px": 133.79,
+   "type": "bracket"
   }
  ],
  "trades": [
@@ -262,9 +270,71 @@
    "status": "closed",
    "reason": "Synthetic positive guidance raise for the live test.",
    "headline": "Microsoft raises guidance"
+  },
+  {
+   "symbol": "DTE",
+   "qty": 44,
+   "entry_price": 133.95,
+   "entry_time": null,
+   "exit_price": null,
+   "exit_time": null,
+   "exit_reason": null,
+   "pnl": null,
+   "status": "pending",
+   "reason": "Open-market or contractual share purchases by key executive management members signal internal confidence in the company's valuation and outlook. The details are fully verified via regulatory notification.",
+   "headline": "Jan Hofmeyr, Member of the Managing Body, Discloses Share Purchase"
   }
  ],
  "rejections": [
+  {
+   "symbol": "ITV",
+   "gate": "not_tradable",
+   "reason": "not tradable on Alpaca (or not US common stock)",
+   "confidence": 0.85,
+   "created_at": "2026-12-11T18:20:03.088Z"
+  },
+  {
+   "symbol": "WTB",
+   "gate": "not_tradable",
+   "reason": "not tradable on Alpaca (or not US common stock)",
+   "confidence": 0.85,
+   "created_at": "2026-12-11T18:20:02.620Z"
+  },
+  {
+   "symbol": "SGRO",
+   "gate": "not_tradable",
+   "reason": "not tradable on Alpaca (or not US common stock)",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T18:20:02.157Z"
+  },
+  {
+   "symbol": "NCC",
+   "gate": "not_tradable",
+   "reason": "not tradable on Alpaca (or not US common stock)",
+   "confidence": 0.8,
+   "created_at": "2026-12-11T17:48:17.003Z"
+  },
+  {
+   "symbol": "RECI",
+   "gate": "not_tradable",
+   "reason": "not tradable on Alpaca (or not US common stock)",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T17:48:16.534Z"
+  },
+  {
+   "symbol": "ELIX",
+   "gate": "acquisition_target",
+   "reason": "stock is an acquisition target",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T17:48:16.066Z"
+  },
+  {
+   "symbol": "ALVO",
+   "gate": "price_floor",
+   "reason": "price 3.015 below $5",
+   "confidence": 0.95,
+   "created_at": "2026-12-11T17:48:15.582Z"
+  },
   {
    "symbol": "PEP",
    "gate": "max_positions",

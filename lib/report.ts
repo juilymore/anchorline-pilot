@@ -3,7 +3,7 @@ import type { Deps } from './deps';
 import type { MarketState } from './market';
 import type { Config } from './config';
 import { q, q1 } from './db';
-import { env, PILOT_START, PILOT_END } from './env';
+import { env, PILOT_START, PILOT_END, PROFILE } from './env';
 import { AUTHORISED_SENDER } from './mailrules';
 import { costOf, JUDGE_MODEL, SCREEN_MODEL } from './gemini';
 import { num } from './alpaca';
@@ -17,7 +17,7 @@ export async function recipient(today: string): Promise<string> {
   const e = env();
   try { const s = await q1(`SELECT value FROM settings WHERE key='report_to'`); if (s && typeof s.value === 'string' && s.value.includes('@')) return s.value; } catch {}
   if (e.reportToOverride) return e.reportToOverride;
-  return today < PILOT_START ? e.gmailAddress : AUTHORISED_SENDER;
+  return PROFILE === 'test' || today < PILOT_START ? e.gmailAddress : AUTHORISED_SENDER;
 }
 
 export function describeConditions(c: Config): string {
@@ -57,7 +57,7 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
   L.push(`- closed total P&L ${usd(totalPnl)}; wins ${closedAll.filter((t: any) => t.win).length} / ${closedAll.length} (win = beat SPY)`);
 
   if (account) {
-    const first = await q1(`SELECT spy FROM equity_snaps WHERE spy IS NOT NULL AND ts >= $1::date ORDER BY ts LIMIT 1`, [PILOT_START]);
+    const first = await q1(`SELECT spy FROM equity_snaps WHERE spy IS NOT NULL AND ts >= $1::date ORDER BY ts LIMIT 1`, [PROFILE === 'test' ? '2000-01-01' : PILOT_START]);
     const last = await q1(`SELECT spy FROM equity_snaps WHERE spy IS NOT NULL ORDER BY ts DESC LIMIT 1`);
     const spyRet = first && last && num(first.spy) > 0 ? num(last.spy) / num(first.spy) - 1 : null;
     L.push('', `PORTFOLIO: ${usd(account.equity)} (${pct(account.equity / START_EQUITY - 1)} vs ${usd(START_EQUITY)} start). SPY since pilot start: ${spyRet === null ? 'not available yet' : pct(spyRet)}. Cash ${usd(account.cash)}.`);
@@ -104,7 +104,7 @@ export function reportDue(m: MarketState, sentKinds: string[]): { due: boolean; 
   const h = m.now.getUTCHours() + m.now.getUTCMinutes() / 60;
   const openH = m.openAt ? m.openAt.getUTCHours() + m.openAt.getUTCMinutes() / 60 : 14.5;
   if (!m.tradingDayOk) return { due: false, kind: 'daily', late: false };
-  if (m.today === PILOT_END && m.closeAt && m.now >= m.closeAt && !sentKinds.includes('final')) return { due: true, kind: 'final', late: false };
+  if (PROFILE !== 'test' && m.today === PILOT_END && m.closeAt && m.now >= m.closeAt && !sentKinds.includes('final')) return { due: true, kind: 'final', late: false };
   if (sentKinds.includes('daily')) return { due: false, kind: 'daily', late: false };
   if (h < 12) return { due: false, kind: 'daily', late: false };
   return { due: true, kind: 'daily', late: h >= openH };
