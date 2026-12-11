@@ -1,5 +1,7 @@
 // Pure email rules: who may change conditions, and what text counts.
 export const AUTHORISED_SENDER = 'squad_1@pg27.mesaschool.co';
+/** The authorised sender. Only the rehearsal profile (PROFILE=test) may substitute another address via TEST_AUTHORISED_SENDER, so a mailbox test can be run from a normal account; the pilot always uses the fixed address. */
+export const authorisedSender = (): string => (process.env.PROFILE === 'test' && process.env.TEST_AUTHORISED_SENDER) || AUTHORISED_SENDER;
 export const OWN_HEADER = 'x-anchorline';
 
 export interface InMail {
@@ -8,7 +10,7 @@ export interface InMail {
 }
 export type Verdict = { kind: 'authorised' } | { kind: 'ignored'; reason: string };
 
-export function classifyEmail(m: InMail, ownMessageIds: Set<string>, authorised = AUTHORISED_SENDER): Verdict {
+export function classifyEmail(m: InMail, ownMessageIds: Set<string>, authorised = authorisedSender()): Verdict {
   if (m.headers[OWN_HEADER] || ownMessageIds.has(m.messageId)) return { kind: 'ignored', reason: 'echo of our own mail' };
   if (m.fromAddr.trim().toLowerCase() !== authorised.toLowerCase()) return { kind: 'ignored', reason: `From is ${m.fromAddr}, not ${authorised}` };
   const h = m.headers;

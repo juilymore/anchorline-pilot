@@ -2,8 +2,9 @@ import nodemailer from 'nodemailer';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { env } from './env';
+import { textToHtml } from './emailhtml';
 import { q } from './db';
-import { AUTHORISED_SENDER, OWN_HEADER, newTextOnly, type InMail } from './mailrules';
+import { authorisedSender, OWN_HEADER, newTextOnly, type InMail } from './mailrules';
 
 export function mailConfigured() { const e = env(); return !!(e.gmailAddress && e.gmailPassword); }
 
@@ -13,7 +14,7 @@ export const smtpMailer: Mailer = {
   async send(to, subject, text, opts) {
     const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword } });
-    const hdr = { from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) };
+    const hdr = { from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, html: textToHtml(subject, text), headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) };
     let info: any;
     try { info = await tr.sendMail(hdr); }
     catch (err) { try { await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,to_addr,body,result,error) VALUES($1,'out',$2,$3,false,$4,$5,'failed',$6)`, ['failed-' + Date.now(), e.gmailAddress, subject, to, text.slice(0, 6000), String((err as Error).message).slice(0, 300)]); } catch {} throw err; }
@@ -34,13 +35,13 @@ export async function readInbox(days = 10): Promise<InMail[]> {
     for (const box of ['INBOX', '[Gmail]/Spam']) {
       let lock; try { lock = await c.getMailboxLock(box, { readOnly: true }); } catch { continue; }
       try {
-        const sets = [await c.search({ from: AUTHORISED_SENDER, since }), await c.search({ header: { 'X-Anchorline': '1' }, since })];
+        const sets = [await c.search({ from: authorisedSender(), since }, { uid: true }), await c.search({ header: { 'X-Anchorline': '1' }, since }, { uid: true })];
         for (const uid of new Set(sets.flat() as number[])) {
           const msg = await c.fetchOne(String(uid), { source: true }, { uid: true });
           if (!msg || !msg.source) continue;
           const p = await simpleParser(msg.source);
           const id = p.messageId ?? `${box}:${uid}`; if (seen.has(id)) continue; seen.add(id);
-          if (p.from?.value?.[0]?.address?.toLowerCase() !== AUTHORISED_SENDER.toLowerCase() && !p.headers.get('x-anchorline')) continue; // search can over-match; never keep other people's mail
+          if (p.from?.value?.[0]?.address?.toLowerCase() !== authorisedSender().toLowerCase() && !p.headers.get('x-anchorline')) continue; // search can over-match; never keep other people's mail
           const headers: Record<string, string> = {};
           for (const [k, v] of p.headers) headers[k.toLowerCase()] = typeof v === 'string' ? v : (v as any)?.text ?? (Array.isArray(v) ? String(v[0]) : JSON.stringify(v));
           const f = p.from?.value?.[0];
