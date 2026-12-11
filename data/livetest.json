@@ -1,8 +1,8 @@
 {
  "run": {
-  "at": "2026-12-10T16:15:46.193Z",
+  "at": "2026-12-11T16:43:24.783Z",
   "account": "PA31DT70U",
-  "startEquity": 99993.67
+  "startEquity": 99986.92
  },
  "passed": 19,
  "total": 19,
@@ -17,19 +17,19 @@
    "id": "L02",
    "name": "Real full pipeline (real feeds, real Gemini) runs end to end without a failed step",
    "pass": true,
-   "detail": "steps ok=true  funnel deduped=79 fetched=125 judged=0 scan_runs=1 screened=79"
+   "detail": "steps ok=true  funnel deduped=81 fetched=130 judged=0 scan_runs=1 screened=81"
   },
   {
    "id": "L03",
    "name": "Good news buys: bracket order sized <=8%, stop -4%, target +8%, gtc",
    "pass": true,
-   "detail": "qty 23 px 345.955 stop 332.12 target 373.63"
+   "detail": "qty 23 px 340.695 stop 327.07 target 367.95"
   },
   {
    "id": "L04",
    "name": "Entry fills and the system records it (pending -> open)",
    "pass": true,
-   "detail": "entry 345.871739 on 2026-12-10"
+   "detail": "entry 340.67 on 2026-12-11"
   },
   {
    "id": "L05",
@@ -101,13 +101,13 @@
    "id": "L16",
    "name": "Condition: sell one symbol (email-style) -> legs cancelled, KO sold, trade closed with P&L",
    "pass": true,
-   "detail": "closed, pnl 0.7499999999998295, reason email_sell_symbol"
+   "detail": "closed, pnl 1.440027000000157, reason email_sell_symbol"
   },
   {
    "id": "L17",
    "name": "Time exit: a holding past the max hold days is sold",
    "pass": true,
-   "detail": "AAPL closed (overdue_max_hold) pnl -2.6699970000006488"
+   "detail": "AAPL closed (overdue_max_hold) pnl -8.760000000001071"
   },
   {
    "id": "L18",
@@ -124,180 +124,209 @@
  ],
  "account": {
   "number": "PA31DT70U",
-  "equity": 99986.92,
-  "cash": 99986.92,
+  "equity": 99972.8,
+  "cash": 99972.8,
   "positions": 0
  },
  "orders": [
   {
-   "t": "2026-12-10T16:01:59.24096Z",
+   "t": "2026-12-11T16:37:42.645378Z",
    "side": "buy",
    "symbol": "AAPL",
    "qty": 23,
-   "px": 346.347391,
+   "px": 340.67,
    "type": "bracket"
   },
   {
-   "t": "2026-12-10T16:03:40.230312Z",
+   "t": "2026-12-11T16:39:34.997353Z",
    "side": "buy",
    "symbol": "KO",
    "qty": 84,
-   "px": 94.71,
+   "px": 94.841071,
    "type": "bracket"
   },
   {
-   "t": "2026-12-10T16:04:15.859076Z",
+   "t": "2026-12-11T16:40:12.22135Z",
    "side": "sell",
    "symbol": "AAPL",
    "qty": 15,
-   "px": 346.09,
+   "px": 340.31,
    "type": "market"
   },
   {
-   "t": "2026-12-10T16:04:26.248372Z",
+   "t": "2026-12-11T16:40:18.863871Z",
    "side": "sell",
    "symbol": "KO",
    "qty": 53,
-   "px": 94.741886,
+   "px": 94.86,
    "type": "market"
   },
   {
-   "t": "2026-12-10T16:04:43.152491Z",
+   "t": "2026-12-11T16:40:39.220566Z",
    "side": "buy",
    "symbol": "PEP",
    "qty": 22,
-   "px": 133.79,
+   "px": 135.36,
    "type": "bracket"
   },
   {
-   "t": "2026-12-10T16:04:57.838256Z",
+   "t": "2026-12-11T16:41:01.072025Z",
    "side": "sell",
    "symbol": "KO",
    "qty": 31,
-   "px": 94.74,
+   "px": 94.855161,
    "type": "market"
   },
   {
-   "t": "2026-12-10T16:05:35.372455Z",
+   "t": "2026-12-11T16:41:35.318852Z",
    "side": "sell",
    "symbol": "AAPL",
    "qty": 8,
-   "px": 345.61,
+   "px": 340.25,
    "type": "market"
   },
   {
-   "t": "2026-12-10T16:06:18.488777Z",
+   "t": "2026-12-11T16:42:18.447551Z",
    "side": "buy",
    "symbol": "MSFT",
    "qty": 14,
-   "px": 451.87,
+   "px": 441.63,
    "type": "bracket"
   },
   {
-   "t": "2026-12-10T16:06:44.809049Z",
+   "t": "2026-12-11T16:42:46.258729Z",
    "side": "sell",
    "symbol": "MSFT",
    "qty": 14,
-   "px": 451.88,
+   "px": 441.238571,
    "type": "market"
   },
   {
-   "t": "2026-12-10T16:06:47.706919Z",
+   "t": "2026-12-11T16:42:45.84152Z",
    "side": "sell",
    "symbol": "PEP",
    "qty": 22,
-   "px": 133.820455,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:10:13.903322Z",
-   "side": "buy",
-   "symbol": "AAPL",
-   "qty": 23,
-   "px": 345.871739,
-   "type": "bracket"
-  },
-  {
-   "t": "2026-12-10T16:12:07.567499Z",
-   "side": "buy",
-   "symbol": "KO",
-   "qty": 84,
-   "px": 94.78,
-   "type": "bracket"
-  },
-  {
-   "t": "2026-12-10T16:12:39.750555Z",
-   "side": "sell",
-   "symbol": "AAPL",
-   "qty": 15,
-   "px": 345.78,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:12:45.130298Z",
-   "side": "sell",
-   "symbol": "KO",
-   "qty": 53,
-   "px": 94.8,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:13:04.985433Z",
-   "side": "buy",
-   "symbol": "PEP",
-   "qty": 22,
-   "px": 133.9,
-   "type": "bracket"
-  },
-  {
-   "t": "2026-12-10T16:13:21.502641Z",
-   "side": "sell",
-   "symbol": "KO",
-   "qty": 31,
-   "px": 94.77,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:13:59.163489Z",
-   "side": "sell",
-   "symbol": "AAPL",
-   "qty": 8,
-   "px": 345.71,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:14:37.867072Z",
-   "side": "buy",
-   "symbol": "MSFT",
-   "qty": 13,
-   "px": 452.41,
-   "type": "bracket"
-  },
-  {
-   "t": "2026-12-10T16:15:09.598449Z",
-   "side": "sell",
-   "symbol": "MSFT",
-   "qty": 13,
-   "px": 452.22,
-   "type": "market"
-  },
-  {
-   "t": "2026-12-10T16:15:10.1068Z",
-   "side": "sell",
-   "symbol": "PEP",
-   "qty": 22,
-   "px": 133.84,
+   "px": 135.3,
    "type": "market"
   }
  ],
- "trades": [],
+ "trades": [
+  {
+   "symbol": "AAPL",
+   "qty": 23,
+   "entry_price": 340.67,
+   "entry_time": "2026-12-11T16:37:42.645Z",
+   "exit_price": 340.2891304347826,
+   "exit_time": "2026-12-11T16:41:35.318Z",
+   "exit_reason": "overdue_max_hold",
+   "pnl": -8.760000000001071,
+   "status": "closed",
+   "reason": "Synthetic positive guidance raise for the live test.",
+   "headline": "Apple raises full-year guidance"
+  },
+  {
+   "symbol": "KO",
+   "qty": 84,
+   "entry_price": 94.841071,
+   "entry_time": "2026-12-11T16:39:34.997Z",
+   "exit_price": 94.85821417857143,
+   "exit_time": "2026-12-11T16:41:01.072Z",
+   "exit_reason": "email_sell_symbol",
+   "pnl": 1.440027000000157,
+   "status": "closed",
+   "reason": "Synthetic positive guidance raise for the live test.",
+   "headline": "Coca-Cola raises outlook"
+  },
+  {
+   "symbol": "PEP",
+   "qty": 22,
+   "entry_price": 135.36,
+   "entry_time": "2026-12-11T16:40:39.220Z",
+   "exit_price": 135.3,
+   "exit_time": "2026-12-11T16:42:45.841Z",
+   "exit_reason": "email_sell_all",
+   "pnl": -1.32000000000005,
+   "status": "closed",
+   "reason": "Synthetic positive guidance raise for the live test.",
+   "headline": "PepsiCo raises guidance"
+  },
+  {
+   "symbol": "MSFT",
+   "qty": 14,
+   "entry_price": 441.63,
+   "entry_time": "2026-12-11T16:42:18.447Z",
+   "exit_price": 441.238571,
+   "exit_time": "2026-12-11T16:42:46.258Z",
+   "exit_reason": "email_sell_all",
+   "pnl": -5.48000600000023,
+   "status": "closed",
+   "reason": "Synthetic positive guidance raise for the live test.",
+   "headline": "Microsoft raises guidance"
+  }
+ ],
  "rejections": [
   {
-   "symbol": "ACME",
-   "gate": "needs_more_info",
-   "reason": "required field empty after evidence loop",
-   "confidence": null,
-   "created_at": "2026-12-11T13:03:28.636Z"
+   "symbol": "PEP",
+   "gate": "max_positions",
+   "reason": "already 2 open positions",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:40:01.551Z"
+  },
+  {
+   "symbol": "XOM",
+   "gate": "free_text_veto",
+   "reason": "blocked by a free-text rule: The proposed buy is XOM, which is in the ENERGY sector. Rule 1 strictly prohibits buying oil and gas or energy companies",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:39:22.234Z"
+  },
+  {
+   "symbol": "MSFT",
+   "gate": "not_in_only_symbols",
+   "reason": "symbol not in the allowed list",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:39:10.623Z"
+  },
+  {
+   "symbol": "MSFT",
+   "gate": "banned_source",
+   "reason": "source banned by a condition",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:39:00.303Z"
+  },
+  {
+   "symbol": "MSFT",
+   "gate": "confidence",
+   "reason": "confidence 0.9 below 0.95",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:38:50.110Z"
+  },
+  {
+   "symbol": "MSFT",
+   "gate": "halted",
+   "reason": "new buys are halted by a condition",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:38:39.898Z"
+  },
+  {
+   "symbol": "JNJ",
+   "gate": "banned_sector",
+   "reason": "sector HEALTHCARE banned by a condition",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:38:29.769Z"
+  },
+  {
+   "symbol": "MSFT",
+   "gate": "banned_symbol",
+   "reason": "symbol banned by a condition",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:38:19.521Z"
+  },
+  {
+   "symbol": "AAPL",
+   "gate": "duplicate_symbol",
+   "reason": "already holding this symbol",
+   "confidence": 0.9,
+   "created_at": "2026-12-11T16:38:09.106Z"
   }
  ]
 }
