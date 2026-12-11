@@ -11,7 +11,8 @@
     "tick": "tsx --env-file=.env.local scripts/local-tick.ts",
     "preview": "tsx --env-file=.env.local scripts/preview.ts",
     "backfill": "tsx --env-file=.env.local scripts/backfill-sent.ts",
-    "livetest": "tsx --env-file=.env.local scripts/live-test.ts"
+    "livetest": "tsx --env-file=.env.local scripts/live-test.ts",
+    "snapshot": "tsx --env-file=.env.local scripts/snapshot-test.mts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

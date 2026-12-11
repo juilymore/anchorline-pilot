@@ -72,7 +72,8 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
     L.push('', 'QUIET PERIOD: nothing was bought or sold. Main reasons candidates were rejected:'); if (!rs.length) L.push('- no news candidates reached a gate (nothing new, or the market was closed)'); for (const r of rs) L.push(`- ${r.stage}: ${r.reason} (${r.n})`);
   }
   const errs = await q(`SELECT where_, message FROM errors WHERE ts >= $1 ORDER BY id DESC LIMIT 8`, [since]);
-  L.push('', `FAILURES since last report: ${errs.length}`); for (const e of errs) L.push(`- ${e.where_}: ${String(e.message).slice(0, 140)}`);
+  const fails = plainErrors(errs);
+  L.push('', `PROBLEMS since last report: ${fails.length ? fails.reduce((a, f) => a + f.n, 0) : 'none'}`); for (const f of fails) L.push(`- ${f.text}${f.n > 1 ? ` (x${f.n})` : ''}`);
   const cost = await modelCost(since);
   L.push('', 'COST:', ...cost.lines.map(x => '- ' + x), `- list-price equivalent total ${usd(cost.list)}; actually paid $0.00 (free tier)`);
   for (const x of cfg.extra_report_content) L.push('', `EXTRA (requested): ${x}`);
@@ -81,6 +82,22 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
     L.push('', `FINAL: ${closedAll.length} completed trades, ${wins} beat SPY, total P&L ${usd(totalPnl)}. Rejected-candidate pricing continues after 18 December until all are priced.`);
   }
   return { subject: `Anchorline Pilot ${kind === 'final' ? 'final summary' : 'report'} ${m.today}${late ? ' (late)' : ''}`, text: L.join('\n') };
+}
+
+/** Turn raw error rows into short plain-English lines, merged when the same. */
+export function plainErrors(errs: any[]): { text: string; n: number }[] {
+  const m = new Map<string, number>();
+  for (const e of errs) {
+    const w = String(e.where_), msg = String(e.message).replace(/\s+/g, ' ');
+    const tk = w.match(/^scan\.market\.([^.]+)/);
+    let t: string;
+    if (/\b503\b|high demand|overloaded/i.test(msg)) t = 'Gemini was briefly overloaded (503). Temporary; that article was not judged this run and is picked up on a later run.';
+    else if (/\b429\b|quota|rate limit/i.test(msg)) t = 'Gemini rate or daily limit reached. The system falls back or waits; nothing was bought on a guess.';
+    else if (tk && /\b404\b|not found/i.test(msg)) t = `Ticker ${tk[1]} is not a tradable US stock on Alpaca, so it was skipped (harmless).`;
+    else t = `${w}: ${msg.replace(/https?:\/\/\S+/g, "[link]").slice(0, 140)}`;
+    m.set(t, (m.get(t) ?? 0) + 1);
+  }
+  return [...m].map(([text, n]) => ({ text, n }));
 }
 
 export function reportDue(m: MarketState, sentKinds: string[]): { due: boolean; kind: 'daily' | 'final'; late: boolean } {

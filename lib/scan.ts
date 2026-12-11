@@ -180,7 +180,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
       adv = hist.length >= 15 ? hist.reduce((a, b) => a + b.c * b.v, 0) / hist.length : 0;
       const prev = hist[hist.length - 1]; dayChange = prev && price ? ((price - prev.c) / prev.c) * 100 : 0;
       sector = (await d.sectorFor(sym, item.cik)).sector;
-    } catch (e) { await logError(`scan.market.${sym}`, e); }
+    } catch (e) { if (!/404/.test(String((e as any)?.message ?? e))) await logError(`scan.market.${sym}`, e); /* 404 = not an Alpaca asset: simply not tradable, not a failure */ }
     const cand: GateCand = { newsKey: p.c.key, source: item.source, publishedAt: item.publishedAt, link: item.link, linkStatus: p.link, articleText: p.text, sourceTickers: item.tickers, judge: { ...j, symbol: sym }, pairTrust: trust.pair, price, adv, tradable, dayChangePct: dayChange, sector };
     cands.push({ cand, judged: { p, j }, score: rankScore(p.link, j.confidence, trust.pair) });
   }

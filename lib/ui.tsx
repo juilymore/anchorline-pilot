@@ -102,7 +102,7 @@ export function Shell({ title, children }: { title: string; children: React.Reac
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
-      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/test"><Icon n="bolt" />Test</a><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
       <span className="acct"><span className="live" />Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</span>
     </header>
     <main>
