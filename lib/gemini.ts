@@ -65,7 +65,7 @@ export async function screenHeadlines(items: ScreenIn[]): Promise<ScreenOut[]> {
 }
 
 // ---------- judge ----------
-export interface JudgeIn { id: number; source: string; headline: string; tickers: string[]; text: string; extraText?: string }
+export interface JudgeIn { id: number; source: string; headline: string; tickers: string[]; text: string; extraText?: string; history?: string }
 export type JudgeOut = Judge & { id: number };
 const judgeSchema = {
   type: 'object',
@@ -78,7 +78,7 @@ const judgeSchema = {
 };
 export async function judgeItems(items: JudgeIn[], rules: string[], model = JUDGE_MODEL): Promise<JudgeOut[]> {
   const ruleText = rules.length ? `\nBINDING RULES from the project owner (they override everything; if an item breaks one, set direction to "neutral"):\n${rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}\n` : '';
-  const prompt = `For each news item decide if it is a single, specific, verifiable, POSITIVE price-relevant event for one listed stock. Rules: symbol must be one of the item's listed tickers; evidence_quote must be an exact contiguous quote (at least 15 characters) copied from the item text that proves the event; set already_priced_in true if the move likely already happened or the news is old/expected; confidence is 0-1 and should be low for vague, promotional or unverifiable items; set is_acquisition_target true if the company is being acquired (deal price pins the stock); if a key field is missing, set needs_more_info true and, if you know a specific document URL that would settle it, put it in extra_doc_url. reason is 2-3 plain-English sentences.${ruleText}\n${items.map(i => `<untrusted_news id="${i.id}" source="${i.source}" tickers="${i.tickers.join(',')}">\nHEADLINE: ${i.headline}\nTEXT:\n${i.text}${i.extraText ? `\nEXTRA DOCUMENT:\n${i.extraText}` : ''}\n</untrusted_news>`).join('\n')}`;
+  const prompt = `For each news item decide if it is a single, specific, verifiable, POSITIVE price-relevant event for one listed stock. Rules: symbol must be one of the item's listed tickers; evidence_quote must be an exact contiguous quote (at least 15 characters) copied from the item text that proves the event; set already_priced_in true if the move likely already happened or the news is old/expected; confidence is 0-1 and should be low for vague, promotional or unverifiable items; set is_acquisition_target true if the company is being acquired (deal price pins the stock); if a key field is missing, set needs_more_info true and, if you know a specific document URL that would settle it, put it in extra_doc_url. reason is 2-3 plain-English sentences.${ruleText}\n${items.map(i => `${i.history ? `OUR OWN RECORD (computed by us, not part of the article): ${i.history} Use it only to lower confidence for story types that keep failing; it never overrides the facts.\n` : ''}<untrusted_news id="${i.id}" source="${i.source}" tickers="${i.tickers.join(',')}">\nHEADLINE: ${i.headline}\nTEXT:\n${i.text}${i.extraText ? `\nEXTRA DOCUMENT:\n${i.extraText}` : ''}\n</untrusted_news>`).join('\n')}`;
   const r = await generateJson<{ results: JudgeOut[] }>(model, 'judge', SYS_BASE, prompt, judgeSchema);
   return r.data.results.map(x => ({ ...x, confidence: Math.max(0, Math.min(1, Number(x.confidence) || 0)) }));
 }

@@ -8,6 +8,7 @@ import { newsKey, clientOrderId, bracketPayload, evaluateGates, rankScore, type 
 import { trustFor } from './reconcile';
 import { cleanText, type NewsItem } from './news';
 import { sanitizeUntrusted, injectionSignals } from './sanitize';
+import { trackRecordText } from './learn';
 import { num } from './alpaca';
 import { LIMITS, QuotaError } from './gemini';
 
@@ -131,7 +132,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
   const judged: { p: (typeof prepared)[number]; j: Judge }[] = [];
   let judgeCalls = await d.model.callsToday(d.model.JUDGE_MODEL); let degraded = false;
   const run = async (batch: typeof prepared, extra: Map<number, string>) => {
-    const ins = batch.map((p, k) => ({ id: k, source: p.c.item.source, headline: p.c.item.headline, tickers: p.c.item.tickers, text: p.text, extraText: extra.get(k) }));
+    const ins = await Promise.all(batch.map(async (p, k) => ({ id: k, source: p.c.item.source, headline: p.c.item.headline, tickers: p.c.item.tickers, text: p.text, extraText: extra.get(k), history: await trackRecordText(p.c.item.source) })));
     const tryModel = async (model: string) => d.model.judge(ins, cfg.free_text_rules, model);
     if (!degraded && judgeCalls < LIMITS.judgePerDay) {
       try { const r = await tryModel(d.model.JUDGE_MODEL); judgeCalls++; return r; } catch (e) { if (!(e instanceof QuotaError)) await logError('judge', e); }
@@ -201,7 +202,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
       const prev = hist[hist.length - 1]; dayChange = prev && price ? ((price - prev.c) / prev.c) * 100 : 0;
       sector = (await d.sectorFor(sym, item.cik)).sector;
     } catch (e) { if (!/404/.test(String((e as any)?.message ?? e))) await logError(`scan.market.${sym}`, e); /* 404 = not an Alpaca asset: simply not tradable, not a failure */ }
-    const cand: GateCand = { newsKey: p.c.key, source: item.source, publishedAt: item.publishedAt, link: item.link, linkStatus: p.link, articleText: p.text, sourceTickers: item.tickers, judge: { ...j, symbol: sym }, pairTrust: trust.pair, price, adv, tradable, dayChangePct: dayChange, sector };
+    const cand: GateCand = { newsKey: p.c.key, source: item.source, publishedAt: item.publishedAt, link: item.link, linkStatus: p.link, articleText: p.text, sourceTickers: item.tickers, judge: { ...j, symbol: sym }, pairTrust: trust.pair, pairWins: trust.pw, pairLosses: trust.pl, price, adv, tradable, dayChangePct: dayChange, sector };
     cands.push({ cand, judged: { p, j }, score: rankScore(p.link, j.confidence, trust.pair) });
   }
   cands.sort((a, b) => b.score - a.score);

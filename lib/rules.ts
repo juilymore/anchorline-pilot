@@ -120,7 +120,7 @@ export interface GateCtx {
 export interface GateCand {
   newsKey: string; source: string; publishedAt: Date | null; link: string; linkStatus: 'ok' | 'unverified' | 'dead';
   articleText: string; sourceTickers: string[]; judge: Judge; pairTrust: number; price: number; adv: number; tradable: boolean; assetClass?: string; exchange?: string;
-  dayChangePct: number; sector: string | null; freeTextVeto?: boolean;
+  dayChangePct: number; sector: string | null; freeTextVeto?: boolean; pairWins?: number; pairLosses?: number;
 }
 export type GateResult = { pass: true; qty: number; notional: number; trustUsed: number } | { pass: false; gate: string; reason: string };
 
@@ -150,6 +150,7 @@ export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   if (j.direction !== 'positive') return fail('direction', `direction is ${j.direction}`);
   if (j.already_priced_in) return fail('priced_in', 'judge says already priced in');
   if (j.is_acquisition_target) return fail('acquisition_target', 'stock is an acquisition target');
+  { const w = c.pairWins ?? 0, n = w + (c.pairLosses ?? 0); if (n >= (cfg.learn_min_trades ?? 3) && w / n < (cfg.learn_min_winrate ?? 0.4)) return fail('learned_block', `learned from our own trades: ${c.source} ${j.event_type} stories beat SPY in only ${w} of ${n} closed trades, so this type is paused`); }
   if ((cfg.blocked_event_types ?? []).includes(String(j.event_type))) return fail('event_type', `${j.event_type} stories are not traded: an opinion about the stock, not a company event`);
   if (j.event_type === 'product' && j.confidence < (cfg.product_min_confidence ?? 0.9)) return fail('weak_product_news', `product or milestone news needs confidence ${cfg.product_min_confidence ?? 0.9}; got ${j.confidence}`);
   const minConf = ctx.degraded ? Math.max(0.75, cfg.min_confidence) : cfg.min_confidence;
