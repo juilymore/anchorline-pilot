@@ -39,6 +39,10 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
   const lastRep = await q1(`SELECT sent_at FROM reports WHERE kind IN ('daily','final') ORDER BY id DESC LIMIT 1`);
   const since = lastRep ? new Date(lastRep.sent_at).toISOString() : new Date(m.now.getTime() - 24 * 3600_000).toISOString();
   const account = await d.alpaca.account().catch(() => null);
+  // The broker's own record, so a report can never claim "nothing happened" when Alpaca says otherwise.
+  let brokerFills: any[] = [], brokerPos: any[] | null = null;
+  try { const os: any[] = await d.alpaca.orders(`status=all&limit=200&after=${encodeURIComponent(since)}&direction=asc`); brokerFills = os.flatMap((o: any) => [o, ...(o.legs ?? [])]).filter((o: any) => o.status === 'filled' && o.filled_at && new Date(o.filled_at).toISOString() >= since); } catch { /* shown as unavailable */ }
+  try { brokerPos = await d.alpaca.positions(); } catch { /* shown as unavailable */ }
   const L: string[] = [];
   const label = kind === 'final' ? 'FINAL SUMMARY' : kind === 'sample' ? 'SAMPLE (dry run)' : 'Evening report';
   L.push(`Anchorline Pilot - ${label} - ${m.today}${late ? ' (late)' : ''}`, 'Paper account only. Not investment advice.', '');
@@ -56,6 +60,15 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
   const totalPnl = closedAll.reduce((a: number, t: any) => a + num(t.pnl), 0);
   L.push(`- closed total P&L ${usd(totalPnl)}; wins ${closedAll.filter((t: any) => t.win).length} / ${closedAll.length} (win = beat SPY)`);
 
+  {
+    const bf = brokerFills.filter((o: any) => o.side === 'buy'), sf = brokerFills.filter((o: any) => o.side === 'sell');
+    L.push('', `ALPACA CHECK: the broker's own record shows ${brokerPos ? brokerPos.length + ' open position(s)' + (brokerPos.length ? ' (' + brokerPos.map((p: any) => p.symbol).join(', ') + ')' : '') : 'positions unavailable'}; since the last report ${bf.length} buy fill(s) and ${sf.length} sell fill(s).`);
+    const dbOpen = open.map((t: any) => t.symbol).sort().join(','), brOpen = (brokerPos ?? []).map((p: any) => p.symbol).sort().join(',');
+    if ((brokerPos && dbOpen !== brOpen) || bf.length > bought.length || sf.length > sold.length) {
+      L.push(`MISMATCH: our own records show ${open.length} open, ${bought.length} bought and ${sold.length} sold, but Alpaca shows ${brokerPos?.length ?? '?'} open, ${bf.length} buy fill(s) and ${sf.length} sell fill(s). Alpaca is the truth; our records are being checked.`);
+      for (const o of brokerFills) L.push(`- Alpaca ${o.side} fill: ${o.symbol} x${o.filled_qty} @ ${usd(num(o.filled_avg_price))} at ${String(o.filled_at).slice(0, 16).replace('T', ' ')}Z`);
+    }
+  }
   if (account) {
     const first = await q1(`SELECT spy FROM equity_snaps WHERE spy IS NOT NULL AND ts >= $1::date ORDER BY ts LIMIT 1`, [PROFILE === 'test' ? '2000-01-01' : PILOT_START]);
     const last = await q1(`SELECT spy FROM equity_snaps WHERE spy IS NOT NULL ORDER BY ts DESC LIMIT 1`);
@@ -67,9 +80,8 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
   const mails = await q(`SELECT subject, authorised, verdict, received_at FROM emails WHERE direction='in' AND received_at >= $1 ORDER BY id`, [since]);
   L.push(`EMAILS RECEIVED since last report: ${mails.length}`); for (const e of mails) L.push(`- "${String(e.subject).slice(0, 80)}" - ${e.authorised ? 'authorised' : 'ignored'}${e.verdict ? ' (' + e.verdict + ')' : ''}`);
 
-  if (!bought.length && !sold.length) {
-    const rs = await q(`SELECT stage, reason, sum(n)::int n FROM rejections WHERE day >= (CURRENT_DATE - 1) GROUP BY stage, reason ORDER BY n DESC LIMIT 8`);
-    L.push('', 'QUIET PERIOD: nothing was bought or sold. Main reasons candidates were rejected:'); if (!rs.length) L.push('- no news candidates reached a gate (nothing new, or the market was closed)'); for (const r of rs) L.push(`- ${r.stage}: ${r.reason} (${r.n})`);
+  if (!bought.length) {
+    L.push('', !sold.length ? 'QUIET PERIOD: nothing was bought or sold. Why:' : 'NO NEW BUYS since the last report. Why:', ...(await whyNothing(since)));
   }
   const errs = await q(`SELECT where_, message FROM errors WHERE ts >= $1 ORDER BY id DESC LIMIT 8`, [since]);
   const fails = plainErrors(errs);
@@ -99,6 +111,33 @@ export function plainErrors(errs: any[]): { text: string; n: number }[] {
     m.set(t, (m.get(t) ?? 0) + 1);
   }
   return [...m].map(([text, n]) => ({ text, n }));
+}
+
+const GATE_WORDS: Record<string, string> = {
+  date_window: 'orders are only allowed on trading days inside the pilot window', market_closed: 'the market was closed', open_blackout: 'inside the first minutes after the open', close_blackout: 'inside the last minutes before the close', inbox_stale: 'the mailbox had not been read recently',
+  stale_news: 'the story was too old or had no publish time', dead_link: 'the article link did not open', quote_not_in_text: 'the AI quote was not found in the article', symbol_mismatch: 'the AI named a different company than the story is about', bad_data: 'a price or score from a data source was missing or invalid',
+  direction: 'the news was not positive', priced_in: 'the AI judged the move already priced in', acquisition_target: 'the company is being acquired', confidence: 'the AI confidence was below the bar', combined_trust: 'confidence combined with the source trust score was too low', not_tradable: 'not a tradable US stock on Alpaca',
+  price_floor: 'price under $5', liquidity: 'too thinly traded', already_up: 'already up too much today', banned_symbol: 'blocked by an instruction from Karthik', banned_sector: 'blocked by an instruction from Karthik', not_in_only_symbols: 'blocked by an instruction from Karthik', banned_source: 'blocked by an instruction from Karthik', free_text_veto: 'blocked by one of Karthik\'s written rules',
+  duplicate_event: 'already bought on this story', duplicate_symbol: 'already holding this stock', max_positions: 'already at the maximum number of positions', sector_cap: 'already at the limit for this sector', daily_buy_cap: 'daily buy limit reached', daily_loss: 'the account was down too much today', halted: 'buying is halted by an instruction from Karthik',
+  event_type: 'analyst opinions are not traded', weak_product_news: 'product or milestone news needs very high confidence', learned_block: 'this source and story type has been losing for us, so it is paused', suspicious_text: 'the article text tried to give the system instructions', no_size: 'no whole share fits inside the size and cash limits',
+};
+/** Plain-English reasons nothing was bought, from what the scans actually saw since the last report. */
+export async function whyNothing(since: string): Promise<string[]> {
+  const out: string[] = [];
+  try {
+    const d0 = since.slice(0, 10);
+    const f = await q(`SELECT stage, sum(n)::int n FROM funnel WHERE day >= $1::date GROUP BY stage`, [d0]); const g = (s: string) => Number(f.find((x: any) => x.stage === s)?.n ?? 0);
+    const rj = await q(`SELECT stage, reason, sum(n)::int n FROM rejections WHERE day >= $1::date GROUP BY stage, reason ORDER BY 3 DESC`, [d0]);
+    const sum = (pred: (r: any) => boolean) => rj.filter(pred).reduce((a: number, r: any) => a + Number(r.n), 0);
+    const cands = await q(`SELECT symbol, source, event_type, gate, reason, confidence FROM candidates WHERE status='rejected' AND created_at >= $1 AND gate IS NOT NULL ORDER BY confidence DESC NULLS LAST LIMIT 6`, [since]);
+    const scans = g('scan_runs');
+    if (!scans) out.push('- No news scan ran in this period (the market was closed, or it is outside the trading window), so there was nothing to trade on.');
+    else out.push(`- ${scans} scan(s) read ${g('fetched')} stories: ${sum(r => r.stage === 'dedupe')} were repeats, ${sum(r => r.stage === 'prefilter')} had no company ticker or were too old, ${sum(r => r.stage === 'screen')} were not a specific company event; ${g('judged')} were judged by the AI and ${g('passed_gates')} passed every rule.`);
+    if (cands.length) { for (const c of cands) out.push(`- Turned down: ${c.symbol} (${c.source}, ${String(c.event_type ?? 'n/a').replace(/_/g, ' ')}${c.confidence !== null ? ', confidence ' + num(c.confidence).toFixed(2) : ''}): ${GATE_WORDS[c.gate] ?? c.gate}${c.reason ? ' - ' + String(c.reason).slice(0, 90) : ''}`); }
+    else if (scans) out.push('- No story reached the AI judge with a clear company event, so none got as far as the trading rules.');
+    const top = rj.filter((r: any) => r.stage === 'screen').slice(0, 3); if (top.length) out.push('- Most common reasons stories were dropped before judging: ' + top.map((r: any) => String(r.reason).replace(/\.$/, '') + ' (' + r.n + ')').join('; ') + '.');
+  } catch { out.push('- The reason details could not be read from the database just now.'); }
+  return out;
 }
 
 export function reportDue(m: MarketState, sentKinds: string[]): { due: boolean; kind: 'daily' | 'final'; late: boolean } {
