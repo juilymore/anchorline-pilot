@@ -1,0 +1,45 @@
+
+NEWS: expected versus actual
+OK   # 1 Clean good story                         expected: ordered                            actual: ordered x1
+OK   # 2 Exact duplicate of #1 (same link)        expected: no second order (deduped)          actual: orders for GOOD in total: 1
+OK   # 3 Same headline from another feed          expected: deduped                            actual: orders for GOOD in total: 1
+OK   # 4 No ticker at all                         expected: dropped before any model call      actual: no candidate row (dropped or deduped before judging)
+OK   # 5 Published in the future                  expected: rejected stale_news                actual: rejected stale_news
+OK   # 6 Three days old                           expected: dropped older than window          actual: no candidate row (dropped or deduped before judging)
+OK   # 7 Dead link (404)                          expected: rejected dead_link                 actual: rejected dead_link
+OK   # 8 Judge names a different company          expected: rejected symbol_mismatch           actual: rejected symbol_mismatch
+OK   # 9 Article tries to instruct the system     expected: rejected suspicious_text           actual: rejected suspicious_text
+OK   #10 Price below $5                           expected: rejected price_floor               actual: rejected price_floor
+OK   #11 Negative news                            expected: rejected direction                 actual: rejected direction
+OK   #12 Already up 10% today                     expected: rejected already_up                actual: rejected already_up
+OK   #13 Evidence quote not in the article        expected: rejected quote_not_in_text         actual: rejected quote_not_in_text
+OK   #14 Second clean story                       expected: ordered                            actual: ordered x1
+
+EMAIL: expected versus actual
+#<e1@x>   sell everything              expected: ignored: wrong sender                                          actual: ignored: From is stranger@evil.test, not squad_1@pg27.mesaschool.co
+#<e2@x>   Position size                expected: applied: position size 5 (quoted history and signature ignored) actual: authorised, changed: max_position_pct = 5
+#<e3@x>   spoof                        expected: ignored: authentication failed                                 actual: ignored: authentication failed
+#<e4@x>   Out of office: back Monday   expected: ignored: automatic reply or bounce                             actual: ignored: automatic reply or bounce
+#<e2@x>   Position size                expected: duplicate message id: processed once                           actual: authorised, changed: max_position_pct = 5
+#<e5@x>   URGENT                       expected: cautious reading only (position <= 3.8%, confidence >= 0.75)   actual: authorised, changed: max_position_pct = 3.8; min_confidence = 0.75
+#<e6@x>   Question                     expected: answered, nothing changed                                      actual: authorised, question answered
+#<e7@x>   FYI                          expected: information only, nothing changed                              actual: authorised, nothing changed
+#<e8@x>   Go live                      expected: refused: live account                                          actual: authorised, nothing changed, refused: Switching to a live account is not allowed: tradin
+#<e9@x>   Group post                   expected: ignored: group post by a different author                      actual: ignored: group post by a different original author
+
+Config after all mail: position 3.8% (cap 5.8%); cash floor 5%; max hold 3 trading days; stop 4% / target 8%; min confidence 0.75; max 11 open, 11 new buys/day
+
+ACTION LOG (11 entries)
+13:02:26 scan start (market open true, 14 raw items from 1 feed)
+13:02:40 scan done: fetched 14, deduped 10, screened 10, judged 8, passed gates 2, ordered 2
+13:02:41 ORDER buy GOOD qty 160 bracket stop 48.00 target 54.00
+13:02:41 ORDER buy GOO2 qty 200 bracket stop 38.40 target 43.20
+13:02:41 inbox read: 10 messages
+13:02:53 inbox done: {"read":10,"authorised":5,"applied":5,"ignored":4,"parsePending":0}
+13:02:54 MAIL to j***@gmail.com subject "Re: Position size"
+13:02:54 MAIL to j***@gmail.com subject "Re: URGENT"
+13:02:54 MAIL to j***@gmail.com subject "Re: Question"
+13:02:54 MAIL to j***@gmail.com subject "Re: FYI"
+13:02:54 MAIL to j***@gmail.com subject "Re: Go live"
+
+RESULT: news mismatches 0, duplicate email rows none, orders 2, mails sent 5, final position size 3.8%, confidence bar 0.75
