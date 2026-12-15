@@ -7,7 +7,8 @@ export const css = `
 :root{--bg:#050506;--card:#17181a;--card2:#222326;--ink:#f4f4f5;--mute:#8e9097;--line:#26272b;--good:#33c27a;--bad:#f0575b;--acc:#33c27a;--warn:#9aa0aa;--lime:#33c27a;--lav:#33c27a}
 *{box-sizing:border-box}html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:15px/1.5 'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);min-height:100vh}
-header.bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:30px;padding:0 24px;height:60px;background:rgba(5,5,6,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.stickytop{position:sticky;top:0;z-index:50}
+header.bar{position:relative;top:0;z-index:50;display:flex;align-items:center;gap:30px;padding:0 24px;height:60px;background:rgba(5,5,6,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.15rem;color:var(--ink);text-decoration:none}
 .brand i{width:26px;height:26px;border-radius:7px;background:var(--good);display:inline-block}
 header nav{display:flex;gap:26px;flex:1}header nav a{color:var(--mute);text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
@@ -62,7 +63,7 @@ details.edit[open] summary{border-color:var(--good)}details.edit form{margin-top
 .burger,.navt{display:none}
 .hero3{display:grid;grid-template-columns:minmax(240px,1fr) minmax(280px,2fr) minmax(200px,1fr);gap:14px}.hero3>*{margin:0}
 .stack{display:grid;gap:14px}
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%;overflow-x:clip}
 .scroll{max-width:100%;-webkit-overflow-scrolling:touch}
 header nav a{white-space:nowrap}
 .more{position:relative}.more summary{list-style:none;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center;gap:6px;padding:6px 0;border-bottom:2px solid transparent;transition:.2s}.more summary::-webkit-details-marker{display:none}.more summary:hover,.more[open] summary{color:var(--ink)}.more summary svg{width:14px;height:14px;transition:.2s}.more[open] summary svg{transform:rotate(180deg)}
@@ -75,8 +76,8 @@ header nav a{white-space:nowrap}
 .kv{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 14px;font-size:.84rem;margin-top:10px}.kv>span:nth-child(odd){color:var(--mute)}.kv>span{word-break:break-word}
 .mrow details.edit summary{padding:3px 12px;font-size:.78rem;margin-top:8px}.mrow pre{white-space:pre-wrap;font-size:.78rem;color:var(--mute);max-width:640px;overflow-wrap:anywhere}
 .topbar{display:flex;align-items:stretch;gap:0;background:linear-gradient(180deg,#0f1012,#0a0a0c);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.topbar::-webkit-scrollbar{display:none}
-.tb{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px 24px;border-right:1px solid var(--line);min-width:130px}.tb:last-child{border-right:0}
-.tb span{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.tb b{font-size:1.25rem;font-weight:600;color:#fff;white-space:nowrap;display:flex;align-items:baseline;gap:8px}.tb b.good{color:var(--good)}.tb b.bad{color:var(--bad)}.tb b i{font-style:normal;font-size:.8rem;font-weight:500;opacity:.85}.tb.main b{font-size:1.5rem}
+.tb{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:8px 24px;border-right:1px solid var(--line);min-width:130px}.tb:last-child{border-right:0}
+.tb span{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.tb b{font-size:1.25rem;font-weight:600;color:#fff;white-space:nowrap;display:flex;align-items:baseline;gap:8px}.tb b.good{color:var(--good)}.tb b.bad{color:var(--bad)}.tb b i{font-style:normal;font-size:.8rem;font-weight:500;opacity:.85}.tb.main b{font-size:1.4rem}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.tabs a{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);text-decoration:none;font-size:.85rem;transition:.2s}.tabs a:hover{color:var(--ink);border-color:rgba(51,194,122,.4)}.tabs a.on{background:rgba(51,194,122,.14);border-color:var(--good);color:var(--good);font-weight:600}
 .empty{display:flex;gap:16px;align-items:flex-start}.empty .ico{margin:0;flex:none}
 @media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
@@ -87,6 +88,7 @@ header nav a{white-space:nowrap}
  header nav{display:none;position:absolute;left:0;right:0;top:56px;flex-direction:column;gap:0;background:#0a0a0c;border-bottom:1px solid var(--line);padding:6px 14px 12px;overflow:visible;z-index:60}
  .navt:checked~nav{display:flex}
  header nav a,.more summary{padding:12px 4px;border-bottom:1px solid var(--line);font-size:1rem}
+ .stickytop{display:contents}
  .tb{padding:10px 16px;min-width:118px}.tb b{font-size:1.05rem}.tb.main b{font-size:1.2rem}
  .more{width:100%}.more summary{display:flex;justify-content:space-between}.more .menu{position:static;border:0;box-shadow:none;background:none;padding:0 0 0 14px;min-width:0;animation:none}.more .menu a{border-radius:0;padding:12px 4px}
  main{padding:12px 12px 32px}h1{font-size:1.3rem}
@@ -109,6 +111,7 @@ export async function Shell({ title, children }: { title: string; children: Reac
   const test = PROFILE === 'test'; const started = test || new Date().toISOString().slice(0, 10) >= PILOT_START;
   return (<>
     <style dangerouslySetInnerHTML={{ __html: css }} />
+    <div className="stickytop">
     <div className="topbar" role="region" aria-label="Key numbers">
       <div className="tb main"><span>Portfolio</span><b>{tn.equity === null ? '-' : usd(tn.equity)}</b></div>
       <div className="tb"><span>Today</span><b className={tn.dayPnl === null ? '' : cls(tn.dayPnl)}>{tn.dayPnl === null ? '-' : usd(tn.dayPnl)}<i>{tn.dayPct === null ? '' : pct(tn.dayPct)}</i></b></div>
@@ -124,6 +127,7 @@ export async function Shell({ title, children }: { title: string; children: Reac
       <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/anand"><Icon n="user" />Anand</a><a href="/family"><Icon n="home" />Family</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/test"><Icon n="bolt" />Test</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
       <span className="acct"><span className="live" />{test ? <>Test account <b>PA31DT70U</b></> : <>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</>}</span>
     </header>
+    </div>
     <main>
       <h1>{title}</h1>
       {test && <div className="banner"><b>Test mode.</b> Everything on this site is the real system running on the separate test Alpaca paper account (PA31DT70U): real news, real Gemini judging, real rules and real paper orders, on any open market day. Paper money only. Not investment advice.</div>}
