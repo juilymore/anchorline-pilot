@@ -12,6 +12,9 @@ export type Verdict = { kind: 'authorised' } | { kind: 'ignored'; reason: string
 
 export function classifyEmail(m: InMail, ownMessageIds: Set<string>, authorised = authorisedSender()): Verdict {
   if (m.headers[OWN_HEADER] || ownMessageIds.has(m.messageId)) return { kind: 'ignored', reason: 'echo of our own mail' };
+  // automatic replies, bounces and bulk mail are never instructions
+  const h0 = m.headers; const autoSub = (h0['auto-submitted'] ?? '').toLowerCase(); const prec = (h0['precedence'] ?? '').toLowerCase();
+  if ((autoSub && autoSub !== 'no') || /^(auto_reply|auto-reply|bulk|junk|list)$/.test(prec) || h0['x-autoreply'] || h0['x-autorespond'] || h0['x-auto-response-suppress'] || /^(automatic reply|auto(matic)?[- ]?reply|out of office|undeliverable|delivery status notification|mail delivery (failed|subsystem))/i.test((m.subject ?? '').trim())) return { kind: 'ignored', reason: 'automatic reply or bounce' };
   if (m.fromAddr.trim().toLowerCase() !== authorised.toLowerCase()) return { kind: 'ignored', reason: `From is ${m.fromAddr}, not ${authorised}` };
   const h = m.headers;
   if (h['x-original-from'] || h['x-original-sender'] || h['x-original-author']) {

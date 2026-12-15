@@ -18,6 +18,7 @@ export default async function Home() {
         <div className="card" style={{ margin: 0 }}><div className="mute">Win rate (beat SPY)</div><div className="big">{closed.length ? Math.round((wins / closed.length) * 100) + '%' : '-'}</div></div>
       </div>
     </div>
+    <div className="card"><b>How to use this site.</b><ul className="mute" style={{ marginBottom: 0 }}><li>The numbers bar above shows the whole portfolio. Everything here is a paper-money rehearsal on a separate Alpaca test account.</li><li><b>Karthik</b>: every trade with its reason, the conditions in force, run health and anything that needs attention. <b>News</b>: every article read, with its score and why it was or was not traded. <b>Email</b>: instructions received and reports sent.</li><li><b>Anand</b>: a plain summary. <b>Family</b>: pick a family tab to see its 1/14 share. <b>More</b>: approach and rules, learning, test results and settings.</li></ul></div>
     <h2>Open positions</h2>
     <div className="card scroll"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Entry</th><th>Entered</th><th>Status</th><th>Why</th></tr></thead><tbody>
       {open.length ? open.map(t => <tr key={t.id}><td><b>{t.symbol}</b><div className="mute">{t.source}</div></td><td>{t.qty}</td><td>{usd(n(t.entry_price))}</td><td>{day(t.entry_day)}</td><td>{t.status}</td><td>{t.reason}</td></tr>) : <tr><td colSpan={6} className="mute">No open positions.</td></tr>}</tbody></table></div>

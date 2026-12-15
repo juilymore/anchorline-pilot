@@ -1,6 +1,7 @@
 import { AUTHORISED_SENDER } from './mailrules';
 import { dt, Ico } from './ui';
 import { maskAddr } from './dash';
+import { plainErrors } from './report';
 
 const FIELD: Record<string, string> = { max_position_pct: 'position size %', min_cash_pct: 'cash floor %', max_hold_days: 'max hold days', max_new_buys_per_day: 'buys per day', max_open_positions: 'open positions', stop_loss_pct: 'stop loss %', take_profit_pct: 'take profit %', min_confidence: 'min confidence', halt_buys: 'halt buys', sell_all: 'sell all', sell_symbols: 'sell symbols', banned_symbols: 'banned symbols', only_symbols: 'only symbols', banned_sectors: 'banned sectors', only_sectors: 'only sectors', banned_sources: 'banned sources', only_sources: 'only sources', free_text_rules: 'free-text rule', extra_report_content: 'extra report content', expiry_date: 'expires' };
 function parsedLine(p: any): string {
@@ -45,12 +46,14 @@ export function SentTable({ rows }: { rows: any[] }) {
     {r.body ? <details className="edit"><summary>Show text</summary><pre>{String(r.body)}</pre></details> : null}</div></div>); })}</div>);
 }
 
+/** The slot a cron run was meant for (tick/1..11 = 12:00..22:00 UTC hourly, tick/12 = 14:35 UTC), so planned versus actual start can be shown. */
+const plannedFor = (r: any): Date | null => { const m = String(r.trigger ?? '').match(/^tick\/(\d+)$/); if (!m) return null; const n = Number(m[1]); const d = new Date(r.started_at); const [h, mi] = n === 12 ? [14, 35] : n >= 1 && n <= 11 ? [11 + n, 0] : [NaN, 0]; if (Number.isNaN(h)) return null; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, mi)); };
 const ago = (x: any) => { if (!x) return ''; const m = Math.round((Date.now() - new Date(x).getTime()) / 60000); return m < 1 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 export function RunPanel({ health, detail }: { health: { runs: any[]; errs: any[]; last: any; lastOk: any }; detail: { last: any; today: any; total: number } }) {
   const last = detail.last; const steps = last?.summary ? Object.entries(last.summary as Record<string, any>).filter(([, v]) => v && typeof v === 'object' && 'ok' in v) : [];
   return (<div className="card"><p><b>Latest run:</b> {last ? <>{dt(last.started_at)} ({ago(last.started_at)}), trigger <code>{last.trigger}</code>, <span className={last.ok ? 'good' : 'bad'}>{last.ok === null ? 'still running' : last.ok ? 'every step ok' : 'a step failed'}</span></> : 'no run recorded yet'}.</p>
     <p className="mute">Runs today (UTC): {detail.today?.n ?? 0} ({detail.today?.ok ?? 0} fully ok) &middot; all runs so far: {detail.total} &middot; last fully ok: {health.lastOk ? dt(health.lastOk.started_at) : 'none'}. Schedule: Vercel cron hourly 12:00-22:00 UTC Mon-Fri, plus a GitHub Actions backup every 15 minutes. Nothing runs from the cron outside those hours, so "today" has no run until 12:00 UTC.</p>
     {steps.length ? <p className="mute">Steps of the latest run: {steps.map(([k, v]: any) => <span key={k} className={v.ok === false ? 'bad' : ''} style={{ marginRight: 10 }}>{k} {v.ok === false ? 'FAILED' : v.skipped ? 'skipped' : 'ok'}</span>)}</p> : null}
-    <div className="scroll"><table><thead><tr><th>Started</th><th>Trigger</th><th>Result</th></tr></thead><tbody>{health.runs.map((r: any) => <tr key={r.id}><td>{dt(r.started_at)}</td><td>{r.trigger}</td><td className={r.ok ? 'good' : 'bad'}>{r.ok ? 'ok' : 'check'}</td></tr>)}</tbody></table></div>
+    <div className="scroll"><table><thead><tr><th>Planned</th><th>Started</th><th>Delay</th><th>Trigger</th><th>Result</th></tr></thead><tbody>{health.runs.map((r: any) => { const pl = plannedFor(r); return <tr key={r.id}><td>{pl ? pl.toISOString().slice(0, 16).replace('T', ' ') + 'Z' : '-'}</td><td>{dt(r.started_at)}</td><td>{pl ? Math.round((new Date(r.started_at).getTime() - pl.getTime()) / 60000) + ' min' : '-'}</td><td>{r.trigger}</td><td className={r.ok ? 'good' : 'bad'}>{r.ok ? 'ok' : 'check'}</td></tr>; })}</tbody></table></div>
     {health.errs.length ? <><p className="mute">Recent errors</p><ul>{health.errs.map((e: any, i: number) => <li key={i} className="mute">{dt(e.ts)} {e.where_}: {String(e.message).slice(0, 120)}</li>)}</ul></> : null}</div>);
 }

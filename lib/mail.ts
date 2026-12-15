@@ -13,7 +13,7 @@ export interface Mailer { send(to: string, subject: string, text: string, opts?:
 export const smtpMailer: Mailer = {
   async send(to, subject, text, opts) {
     const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
-    const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword } });
+    const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 25_000 });
     const hdr = { from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, html: textToHtml(subject, text), headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) };
     let info: any;
     try { info = await tr.sendMail(hdr); }
@@ -27,7 +27,7 @@ export const smtpMailer: Mailer = {
 /** Fetch only mail FROM the authorised sender (inbox + spam) plus our own tagged reports; nothing else is read. */
 export async function readInbox(days = 10): Promise<InMail[]> {
   const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
-  const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false });
+  const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 });
   const out: InMail[] = []; const seen = new Set<string>();
   await c.connect();
   try {
@@ -55,6 +55,6 @@ export async function readInbox(days = 10): Promise<InMail[]> {
 
 /** Proves the mailbox can be read (used for the 3-hour freshness rule). */
 export async function inboxPing(): Promise<void> {
-  const e = env(); const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false });
+  const e = env(); const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 });
   await c.connect(); try { const l = await c.getMailboxLock('INBOX', { readOnly: true }); l.release(); } finally { await c.logout().catch(() => {}); }
 }

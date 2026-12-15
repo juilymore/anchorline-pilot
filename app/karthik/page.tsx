@@ -1,11 +1,11 @@
 import { Shell, Chart, usd, pct, cls, day, dt } from '@/lib/ui';
-import { liveTrades, curve, conditions, runHealth, costByDay, reportTo, emailEvidence, latestRunDetail, n } from '@/lib/dash';
+import { liveTrades, curve, conditions, runHealth, costByDay, reportTo, emailEvidence, latestRunDetail, attention, n } from '@/lib/dash';
 import { SenderCard, ReceivedTable, SentTable, RunPanel } from '@/lib/emailview';
-import { describeConditions } from '@/lib/report';
+import { describeConditions, plainErrors } from '@/lib/report';
 export const dynamic = 'force-dynamic';
 export default async function Karthik() {
   try {
-    const [trades, c, cond, health, cost, to, ev, rd] = await Promise.all([liveTrades(), curve(), conditions(new Date().toISOString().slice(0, 10)), runHealth(), costByDay(), reportTo(), emailEvidence(15), latestRunDetail()]);
+    const [trades, c, cond, health, cost, to, ev, rd, att] = await Promise.all([liveTrades(), curve(), conditions(new Date().toISOString().slice(0, 10)), runHealth(), costByDay(), reportTo(), emailEvidence(15), latestRunDetail(), attention()]);
     const open = trades.filter(t => ['open', 'pending', 'closing'].includes(t.status));
     const today = new Date().toISOString().slice(0, 10);
     return (<Shell title="Karthik: trades, conditions, health">
@@ -20,6 +20,14 @@ export default async function Karthik() {
       <h3 style={{ margin: '16px 0 6px' }}>Emails received</h3><ReceivedTable rows={ev.received} />
       <h3 style={{ margin: '16px 0 6px' }}>Reports and replies sent</h3><SentTable rows={ev.sent} />
       <p><a href="/email">Full email log &rarr;</a></p>
+      <h2>Needs attention</h2>
+      {!att.failedSends.length && !att.unparsed && !att.errors.length
+        ? <div className="card"><b>Nothing needs attention.</b><p className="mute">No failed sends, no instruction waiting to be understood, and no errors in the last 24 hours.</p></div>
+        : <div className="card">
+            {att.failedSends.length ? <><b className="bad">{att.failedSends.length} email(s) could not be sent</b><ul>{att.failedSends.map((f: any, i: number) => <li key={i} className="mute">{dt(f.received_at)}: {String(f.subject).slice(0, 80)} ({plainErrors([{ where_: 'mail', message: String(f.error ?? '') }])[0]?.text ?? 'failed'}) &middot; retried on the next run</li>)}</ul></> : null}
+            {att.unparsed ? <p><b className="bad">{att.unparsed} instruction email(s) waiting to be understood.</b> <span className="mute">New buys stay paused until they are parsed; each run retries.</span></p> : null}
+            {att.errors.length ? <><b>Errors in the last 24 hours</b><ul>{att.errors.map((e: any, i: number) => <li key={i} className="mute">{dt(e.last)} &middot; {plainErrors([{ where_: e.where_, message: e.sample }])[0]?.text}{e.n > 1 ? ` (x${e.n})` : ''}</li>)}</ul></> : null}
+          </div>}
       <h2>Run health</h2><RunPanel health={health} detail={rd} />
       <h2>Model cost per day</h2><div className="card scroll"><table><thead><tr><th>Day</th><th>Calls</th><th>Tokens in/out</th><th>List-price equivalent</th><th>Actually paid</th></tr></thead><tbody>{cost.length ? cost.map(x => <tr key={x.day}><td>{x.day}</td><td>{x.calls}</td><td>{x.tin} / {x.tout}</td><td>{usd(x.usd)}</td><td>$0.00</td></tr>) : <tr><td colSpan={5} className="mute">No model calls yet.</td></tr>}</tbody></table>
         <p className="mute">List price: 3.8 Flash $0.75 in / $3.75 out per million tokens; Flash-Lite $0.30 / $2.50. Free tier: nothing is billed.</p></div>

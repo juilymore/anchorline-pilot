@@ -1,0 +1,382 @@
+[
+ {
+  "id": "U01",
+  "area": "Pages",
+  "kind": "positive",
+  "title": "Every main page loads (200) and has content",
+  "expect": "HTTP 200, body > 2 KB, no \"Application error\"",
+  "pass": true,
+  "detail": "/ 434ms, /karthik 545ms, /news 527ms, /email 586ms, /approach 436ms, /learning 579ms, /anand 511ms, /settings 351ms, /test 69ms",
+  "ms": 4038
+ },
+ {
+  "id": "U02",
+  "area": "Pages",
+  "kind": "positive",
+  "title": "All 14 family pages load",
+  "expect": "HTTP 200 for /family/1 .. /family/14",
+  "pass": true,
+  "detail": "",
+  "ms": 6036
+ },
+ {
+  "id": "U03",
+  "area": "Pages",
+  "kind": "negative",
+  "title": "Unknown page returns 404, not a crash",
+  "expect": "/nope -> 404",
+  "pass": true,
+  "detail": "",
+  "ms": 53
+ },
+ {
+  "id": "U04",
+  "area": "Pages",
+  "kind": "edge",
+  "title": "Family numbers out of range or not numbers never give a server error",
+  "expect": "/family/0, /family/15, /family/abc, /family/-1, /family/99999999999 -> not 5xx",
+  "pass": true,
+  "detail": "0:404 15:404 abc:404 -1:404 99999999999:404 1.5:404",
+  "ms": 1601
+ },
+ {
+  "id": "U05",
+  "area": "Pages",
+  "kind": "positive",
+  "title": "News filters qualified / passed / kept / all each load",
+  "expect": "HTTP 200 each",
+  "pass": true,
+  "detail": "",
+  "ms": 1776
+ },
+ {
+  "id": "U06",
+  "area": "Pages",
+  "kind": "negative",
+  "title": "News filter with junk values does not crash",
+  "expect": "?f=zzz, ?f=, ?f=%00, long value -> not 5xx",
+  "pass": true,
+  "detail": "",
+  "ms": 3282
+ },
+ {
+  "id": "U07",
+  "area": "Pages",
+  "kind": "security",
+  "title": "Script injected in a query string is not reflected",
+  "expect": "/news?f=<script>alert(1)</script> response has no raw <script>alert",
+  "pass": true,
+  "detail": "",
+  "ms": 346
+ },
+ {
+  "id": "U08",
+  "area": "Header",
+  "kind": "positive",
+  "title": "Header shows 4 main links and a More menu with 5 links on every page",
+  "expect": "Dashboard, Karthik, News, Email + More (Approach, Learning, Anand, Test, Settings)",
+  "pass": true,
+  "detail": "",
+  "ms": 0
+ },
+ {
+  "id": "U09",
+  "area": "Header",
+  "kind": "positive",
+  "title": "Test-mode banner and test account label are shown; the old \"Pilot starts\" banner is gone",
+  "expect": "Test mode + PA31DT70U present; no \"Pilot starts 14 December\"",
+  "pass": true,
+  "detail": "",
+  "ms": 0
+ },
+ {
+  "id": "U10",
+  "area": "Privacy",
+  "kind": "security",
+  "title": "No secrets, database URLs, API keys or full personal addresses appear in any page",
+  "expect": "no postgres://, no PK… key ids, no AIza…, no full report address",
+  "pass": true,
+  "detail": "",
+  "ms": 2
+ },
+ {
+  "id": "U11",
+  "area": "Email page",
+  "kind": "positive",
+  "title": "Email page shows the authorised sender, counts and the sent-mail list",
+  "expect": "squad_1@pg27.mesaschool.co, \"Sent by the system\", a report subject",
+  "pass": true,
+  "detail": "",
+  "ms": 0
+ },
+ {
+  "id": "U12",
+  "area": "Email page",
+  "kind": "edge",
+  "title": "Email page with nothing received says so plainly (no empty table)",
+  "expect": "\"No email has arrived from the authorised sender yet\"",
+  "pass": true,
+  "detail": "",
+  "ms": 709
+ },
+ {
+  "id": "U13",
+  "area": "Data",
+  "kind": "positive",
+  "title": "Dashboard account value equals the Alpaca test account equity",
+  "expect": "within $1",
+  "pass": true,
+  "detail": "page $99344.02 vs Alpaca $99344.02",
+  "ms": 742
+ },
+ {
+  "id": "U14",
+  "area": "Data",
+  "kind": "positive",
+  "title": "Every open Alpaca position is listed on the dashboard",
+  "expect": "each position symbol appears in the Open positions table",
+  "pass": true,
+  "detail": "5 position(s): DTE, HSBC, LIFE, LTH, WDFC",
+  "ms": 256
+ },
+ {
+  "id": "U15",
+  "area": "Data",
+  "kind": "positive",
+  "title": "Trade count on the dashboard equals the database",
+  "expect": "Trades N / 20 target",
+  "pass": true,
+  "detail": "page 13 vs db 13",
+  "ms": 250
+ },
+ {
+  "id": "U16",
+  "area": "Data",
+  "kind": "positive",
+  "title": "Email page \"Sent by the system\" equals the database count",
+  "expect": "equal",
+  "pass": true,
+  "detail": "page 3 vs db 3",
+  "ms": 700
+ },
+ {
+  "id": "U17",
+  "area": "Performance",
+  "kind": "edge",
+  "title": "Pages answer within 6 seconds",
+  "expect": "each main page < 6000 ms (cold start allowed)",
+  "pass": true,
+  "detail": "",
+  "ms": 4462
+ },
+ {
+  "id": "U18",
+  "area": "Family",
+  "kind": "positive",
+  "title": "Family tab in the header opens a page with a tab per family; the active tab is marked",
+  "expect": "/family redirects to family 1; family 5 shows 14 tabs with a current marker",
+  "pass": true,
+  "detail": "",
+  "ms": 426
+ },
+ {
+  "id": "U19",
+  "area": "Family",
+  "kind": "edge",
+  "title": "Each family sees an equal 1/14 share of the same portfolio",
+  "expect": "family 1 and family 14 show the same value",
+  "pass": true,
+  "detail": "$7,096.00 each",
+  "ms": 667
+ },
+ {
+  "id": "S01",
+  "area": "Settings",
+  "kind": "negative",
+  "title": "No admin code: change refused, nothing stored",
+  "expect": "redirect with \"wrong admin code\"",
+  "pass": true,
+  "detail": "",
+  "ms": 359
+ },
+ {
+  "id": "S02",
+  "area": "Settings",
+  "kind": "negative",
+  "title": "Wrong admin code refused (including near-miss and very long codes)",
+  "expect": "all redirect with \"wrong admin code\"",
+  "pass": true,
+  "detail": "",
+  "ms": 1545
+ },
+ {
+  "id": "S03",
+  "area": "Settings",
+  "kind": "negative",
+  "title": "Right code but invalid email refused",
+  "expect": "\"not a valid email address\" for: no @, spaces, no dot",
+  "pass": true,
+  "detail": "",
+  "ms": 1087
+ },
+ {
+  "id": "S04",
+  "area": "Settings",
+  "kind": "positive",
+  "title": "Right code and valid email saves; clearing it restores the default",
+  "expect": "redirect ?done=1, stored value read back, then removed",
+  "pass": true,
+  "detail": "",
+  "ms": 1569
+ },
+ {
+  "id": "S05",
+  "area": "Settings",
+  "kind": "edge",
+  "title": "Settings page never prints the admin code or the full address",
+  "expect": "no admin code text, address masked",
+  "pass": true,
+  "detail": "",
+  "ms": 0
+ },
+ {
+  "id": "S06",
+  "area": "Settings",
+  "kind": "edge",
+  "title": "Other HTTP methods on the settings endpoint do not crash",
+  "expect": "GET -> 405/404 (not 5xx)",
+  "pass": true,
+  "detail": "GET -> 405",
+  "ms": 267
+ },
+ {
+  "id": "A01",
+  "area": "Tick API",
+  "kind": "negative",
+  "title": "Run endpoint with no secret is refused",
+  "expect": "401",
+  "pass": true,
+  "detail": "status 401",
+  "ms": 592
+ },
+ {
+  "id": "A02",
+  "area": "Tick API",
+  "kind": "negative",
+  "title": "Run endpoint with wrong or truncated secret is refused",
+  "expect": "401",
+  "pass": true,
+  "detail": "",
+  "ms": 1045
+ },
+ {
+  "id": "A03",
+  "area": "Tick API",
+  "kind": "negative",
+  "title": "Numbered run endpoints are protected too",
+  "expect": "/api/tick/1 and /api/tick/12 without secret -> 401",
+  "pass": true,
+  "detail": "",
+  "ms": 1114
+ },
+ {
+  "id": "A04",
+  "area": "Tick API",
+  "kind": "positive",
+  "title": "Run endpoint with the right secret completes all steps",
+  "expect": "ok:true with steps listed (read-only when the market is closed)",
+  "pass": true,
+  "detail": "steps: market:ok 0_safety:ok config:ok 1_exits:ok 2_reconcile:ok 3_email:ok 4_report:ok 5_scan:skipped",
+  "ms": 2760
+ },
+ {
+  "id": "L01",
+  "area": "Account guardrails",
+  "kind": "guardrail",
+  "title": "Test account: shorting is off and margin is 1x",
+  "expect": "shorting_enabled=false, multiplier=1",
+  "pass": true,
+  "detail": "PA31DT70U shorting_enabled=false multiplier=1",
+  "ms": 762
+ },
+ {
+  "id": "L02",
+  "area": "Account guardrails",
+  "kind": "guardrail",
+  "title": "A short sale is refused by the account (sell a stock we do not own)",
+  "expect": "order rejected, nothing queued",
+  "pass": true,
+  "detail": "HTTP 403: account is not allowed to short",
+  "ms": 264
+ },
+ {
+  "id": "L03",
+  "area": "Account guardrails",
+  "kind": "guardrail",
+  "title": "Buying far more than the cash available is refused (no margin)",
+  "expect": "order rejected for buying power",
+  "pass": true,
+  "detail": "HTTP 403: insufficient buying power",
+  "ms": 755
+ },
+ {
+  "id": "L04",
+  "area": "Account guardrails",
+  "kind": "guardrail",
+  "title": "Test and pilot accounts are different and the pilot account is untouched",
+  "expect": "PA31DT70U vs PA3HUWX92; pilot has 0 positions and 0 orders",
+  "pass": true,
+  "detail": "pilot equity $100000, 0 positions, 0 orders",
+  "ms": 1058
+ },
+ {
+  "id": "L05",
+  "area": "Account guardrails",
+  "kind": "guardrail",
+  "title": "Every open position on the test account has a protective stop order",
+  "expect": "each held symbol has a sell stop leg or OCO open",
+  "pass": true,
+  "detail": "5 position(s), all protected",
+  "ms": 529
+ },
+ {
+  "id": "E01",
+  "area": "Email HTML",
+  "kind": "positive",
+  "title": "A report renders as themed HTML with a card per section",
+  "expect": "doctype, dark background, one card per heading",
+  "pass": true,
+  "detail": "",
+  "ms": 1
+ },
+ {
+  "id": "E02",
+  "area": "Email HTML",
+  "kind": "security",
+  "title": "Hostile text in a headline cannot inject HTML or script into the email",
+  "expect": "<script>, <img onerror>, quotes are escaped",
+  "pass": true,
+  "detail": "",
+  "ms": 0
+ },
+ {
+  "id": "E03",
+  "area": "Email HTML",
+  "kind": "edge",
+  "title": "Empty text, text with no headings, and very long text do not crash and keep the title",
+  "expect": "valid HTML each time",
+  "pass": true,
+  "detail": "",
+  "ms": 1
+ },
+ {
+  "id": "E04",
+  "area": "Email length",
+  "kind": "positive",
+  "title": "The real daily report is bounded in length",
+  "expect": "latest real report <= 60 lines and <= 6 KB",
+  "pass": true,
+  "detail": "14 non-empty lines, 747 bytes",
+  "ms": 706
+ }
+]

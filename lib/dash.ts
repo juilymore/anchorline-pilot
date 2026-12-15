@@ -100,17 +100,29 @@ export async function latestRunDetail() {
 
 /** The headline numbers shown in the bar above the header on every page. Never throws; missing pieces come back null. */
 export async function topNumbers() {
-  const out: { equity: number | null; cash: number | null; dayPnl: number | null; dayPct: number | null; totalPnl: number | null; totalPct: number | null; open: number | null; closed: number | null; wins: number | null } = { equity: null, cash: null, dayPnl: null, dayPct: null, totalPnl: null, totalPct: null, open: null, closed: null, wins: null };
+  const out: { equity: number | null; cash: number | null; dayPnl: number | null; dayPct: number | null; totalPnl: number | null; totalPct: number | null; open: number | null; closed: number | null; wins: number | null; asOf?: string } = { equity: null, cash: null, dayPnl: null, dayPct: null, totalPnl: null, totalPct: null, open: null, closed: null, wins: null };
   try {
     const { alpaca } = await import('./alpaca');
     const a: any = await Promise.race([alpaca.account(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
     out.equity = Number(a.equity); out.cash = Number(a.cash); const last = Number(a.last_equity);
     if (last > 0) { out.dayPnl = out.equity - last; out.dayPct = out.dayPnl / last; }
     out.totalPnl = out.equity - START_EQUITY; out.totalPct = out.totalPnl / START_EQUITY;
-  } catch {}
+  } catch {
+    // Alpaca unreachable: show the last equity we stored, clearly marked, instead of nothing
+    try { const r = await q1(`SELECT ts, equity FROM equity_snaps WHERE equity IS NOT NULL ORDER BY ts DESC LIMIT 1`); if (r) { out.equity = Number(r.equity); out.totalPnl = out.equity - START_EQUITY; out.totalPct = out.totalPnl / START_EQUITY; out.asOf = new Date(r.ts).toISOString().slice(11, 16) + 'Z'; } } catch {}
+  }
   try {
     const t: any[] = await liveTrades();
     out.open = t.filter(x => ['open', 'pending', 'closing'].includes(x.status)).length; const closed = t.filter(x => x.status === 'closed'); out.closed = closed.length; out.wins = closed.filter(x => x.win).length;
   } catch {}
+  return out;
+}
+
+/** Anything failed or waiting that a human should know about: failed sends, unparsed instructions, and repeating errors with counts. */
+export async function attention() {
+  const out: { failedSends: any[]; unparsed: number; errors: { where_: string; n: number; last: string; sample: string }[] } = { failedSends: [], unparsed: 0, errors: [] };
+  try { out.failedSends = await q(`SELECT received_at, to_addr, subject, error FROM emails WHERE direction='out' AND result='failed' AND received_at > now() - interval '3 days' ORDER BY id DESC LIMIT 10`); } catch {}
+  try { out.unparsed = (await q1(`SELECT count(*)::int n FROM emails WHERE direction='in' AND authorised AND parsed IS NULL`))?.n ?? 0; } catch {}
+  try { out.errors = await q(`SELECT where_, count(*)::int n, max(ts) last, (array_agg(message ORDER BY id DESC))[1] sample FROM errors WHERE ts > now() - interval '24 hours' GROUP BY where_ ORDER BY max(ts) DESC LIMIT 8`) as any; } catch {}
   return out;
 }

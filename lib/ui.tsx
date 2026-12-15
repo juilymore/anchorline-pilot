@@ -113,7 +113,7 @@ export async function Shell({ title, children }: { title: string; children: Reac
     <style dangerouslySetInnerHTML={{ __html: css }} />
     <div className="stickytop">
     <div className="topbar" role="region" aria-label="Key numbers">
-      <div className="tb main"><span>Portfolio</span><b>{tn.equity === null ? '-' : usd(tn.equity)}</b></div>
+      <div className="tb main"><span>Portfolio{tn.asOf ? ' (last known ' + tn.asOf + ', Alpaca unavailable)' : ''}</span><b>{tn.equity === null ? '-' : usd(tn.equity)}</b></div>
       <div className="tb"><span>Today</span><b className={tn.dayPnl === null ? '' : cls(tn.dayPnl)}>{tn.dayPnl === null ? '-' : usd(tn.dayPnl)}<i>{tn.dayPct === null ? '' : pct(tn.dayPct)}</i></b></div>
       <div className="tb"><span>Since start</span><b className={tn.totalPnl === null ? '' : cls(tn.totalPnl)}>{tn.totalPnl === null ? '-' : usd(tn.totalPnl)}<i>{tn.totalPct === null ? '' : pct(tn.totalPct)}</i></b></div>
       <div className="tb"><span>Cash</span><b>{tn.cash === null ? '-' : usd(tn.cash)}</b></div>

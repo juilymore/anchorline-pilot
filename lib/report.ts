@@ -91,7 +91,8 @@ export function plainErrors(errs: any[]): { text: string; n: number }[] {
     const w = String(e.where_), msg = String(e.message).replace(/\s+/g, ' ');
     const tk = w.match(/^scan\.market\.([^.]+)/);
     let t: string;
-    if (/\b503\b|high demand|overloaded/i.test(msg)) t = 'Gemini was briefly overloaded (503). Temporary; that article was not judged this run and is picked up on a later run.';
+    if (/\b(401|403)\b|unauthori[sz]ed|forbidden|invalid (api )?key|api key not valid|authenticationfailed|invalid credentials|username and password not accepted|permission_denied/i.test(msg)) t = `A service rejected our login (${w.split('.')[0]}). Replace or reconnect its key; it is not retried until fixed, and nothing is traded on a guess.`;
+    else if (/\b503\b|high demand|overloaded/i.test(msg)) t = 'Gemini was briefly overloaded (503). Temporary; that article was not judged this run and is picked up on a later run.';
     else if (/\b429\b|quota|rate limit/i.test(msg)) t = 'Gemini rate or daily limit reached. The system falls back or waits; nothing was bought on a guess.';
     else if (tk && /\b404\b|not found/i.test(msg)) t = `Ticker ${tk[1]} is not a tradable US stock on Alpaca, so it was skipped (harmless).`;
     else t = `${w}: ${msg.replace(/https?:\/\/\S+/g, "[link]").slice(0, 140)}`;
@@ -111,12 +112,18 @@ export function reportDue(m: MarketState, sentKinds: string[]): { due: boolean; 
 }
 
 export async function runReport(d: Deps, m: MarketState, cfg: Config): Promise<{ sent: boolean; kind?: string; to?: string }> {
+  await q(`DELETE FROM reports WHERE day=$1 AND state='sending' AND sent_at < now() - interval '20 minutes'`, [m.today]); // release a claim left behind by a crash
   const today = await q(`SELECT kind FROM reports WHERE day=$1`, [m.today]);
   const rd = reportDue(m, today.map(r => r.kind));
   if (!rd.due) return { sent: false };
   const rep = await buildReport(d, m, cfg, rd.kind, rd.late);
   const to = await recipient(m.today);
-  await d.mailer.send(to, rep.subject, rep.text);
-  await q(`INSERT INTO reports(day,kind,to_addr,late,subject) VALUES($1,$2,$3,$4,$5)`, [m.today, rd.kind, to, rd.late, rep.subject]);
+  // Claim the slot BEFORE sending (one report per day and kind, enforced by a unique index), mark it sent only after the mail went out.
+  // A crash after the claim leaves a 'sending' row: it blocks a second send for 20 minutes, then is released so the report is retried rather than lost.
+  const claim = await q1(`INSERT INTO reports(day,kind,to_addr,late,subject,state) VALUES($1,$2,$3,$4,$5,'sending') ON CONFLICT (day,kind) DO NOTHING RETURNING id`, [m.today, rd.kind, to, rd.late, rep.subject]);
+  if (!claim) return { sent: false };
+  try { await d.mailer.send(to, rep.subject, rep.text); }
+  catch (e) { await q('DELETE FROM reports WHERE id=$1', [claim.id]); throw e; } // failed send: release the claim so the next run retries
+  await q(`UPDATE reports SET state='sent', sent_at=now() WHERE id=$1`, [claim.id]);
   return { sent: true, kind: rd.kind, to };
 }

@@ -11,6 +11,12 @@ export interface ReqOpts { method?: string; headers?: Record<string, string>; bo
 
 export function backoffMs(attempt: number, rnd = Math.random): number { return 1000 * 2 ** attempt + Math.floor(rnd() * 250); }
 
+/** Retry-After (seconds or a date) in ms, capped at 30 s so a hostile header cannot stall a run. */
+export function retryAfterMs(res: { headers: { get(n: string): string | null } }): number | null {
+  const v = res.headers.get('retry-after'); if (!v) return null; const n = Number(v);
+  if (Number.isFinite(n)) return Math.min(30000, Math.max(0, n * 1000)); const d = Date.parse(v); return Number.isNaN(d) ? null : Math.min(30000, Math.max(0, d - Date.now()));
+}
+
 export async function request(url: string, o: ReqOpts = {}): Promise<Response> {
   const retries = o.retries ?? 3; const slp = o.sleeper ?? sleep;
   let last: unknown;
@@ -19,7 +25,7 @@ export async function request(url: string, o: ReqOpts = {}): Promise<Response> {
     try {
       const res = await fetch(url, { method: o.method ?? 'GET', headers: o.headers, body: o.body, signal: ac.signal, redirect: 'follow' });
       clearTimeout(t);
-      if (isRetryable(res.status) && i < retries) { last = new HttpError(res.status, '', url); await slp(backoffMs(i)); continue; }
+      if (isRetryable(res.status) && i < retries) { last = new HttpError(res.status, '', url); await slp((res.status === 429 ? retryAfterMs(res) : null) ?? backoffMs(i)); continue; }
       return res;
     } catch (e) {
       clearTimeout(t); last = e;
