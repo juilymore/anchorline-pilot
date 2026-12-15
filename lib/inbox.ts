@@ -4,6 +4,7 @@ import type { MarketState } from './market';
 import { loadConfig, applyChange, ChangeSchema, type Change, type Config } from './config';
 import { q, q1, logError } from './db';
 import { classifyEmail, AUTHORISED_SENDER } from './mailrules';
+import { sanitizeUntrusted, injectionSignals, cleanExpiry } from './sanitize';
 import { describeConditions, recipient } from './report';
 import { num } from './alpaca';
 
@@ -20,13 +21,20 @@ async function factualAnswer(d: Deps, m: MarketState, cfg: Config): Promise<stri
   return [`Conditions in force: ${describeConditions(cfg)}.`, `Open or pending positions: ${open.length ? open.map((t: any) => `${t.symbol} x${t.qty}`).join(', ') : 'none'}.`, a ? `Equity ${a.equity.toFixed(2)}, cash ${a.cash.toFixed(2)}.` : 'Alpaca was not reachable for balances.'].join('\n');
 }
 
-function cautious(ch: Change, cfg: Config, subject: string, body: string): Change {
-  // unclear request -> the more cautious reading: smaller positions, higher bar, and the words become a binding rule
-  return { is_change: true, max_position_pct: Math.max(1, Math.round(cfg.max_position_pct * 0.75 * 10) / 10), min_confidence: Math.min(0.9, Math.max(cfg.min_confidence, 0.75)), free_text_rules: [`Be cautious in the spirit of: "${(subject + ' ' + body).replace(/\s+/g, ' ').slice(0, 200)}"`], ...Object.fromEntries(Object.entries(ch).filter(([k]) => !['unclear', 'is_change'].includes(k))) } as Change;
+function cautious(ch: Change, cfg: Config, subject: string, body: string, suspicious = false): Change {
+  // unclear request -> the more cautious reading: smaller positions, higher bar, and the words become a binding rule.
+  // Whatever the email explicitly asked for can only make this MORE cautious (smaller size, higher bar); a suspicious email contributes none of its own values.
+  const base = suspicious ? {} : Object.fromEntries(Object.entries(ch).filter(([k]) => !['unclear', 'is_change'].includes(k)));
+  const cautiousPos = Math.max(1, Math.round(cfg.max_position_pct * 0.75 * 10) / 10), cautiousConf = Math.min(0.9, Math.max(cfg.min_confidence, 0.75));
+  const asked = base as Partial<Change>;
+  return { ...base, is_change: true, max_position_pct: Math.min(cautiousPos, typeof asked.max_position_pct === 'number' ? asked.max_position_pct : Infinity), min_confidence: Math.max(cautiousConf, typeof asked.min_confidence === 'number' ? asked.min_confidence : 0),
+    free_text_rules: suspicious ? [] : [...(asked.free_text_rules ?? []), `Be cautious in the spirit of: "${(subject + ' ' + body).replace(/s+/g, ' ').slice(0, 200)}"`] } as Change;
 }
 
-async function process(d: Deps, m: MarketState, rowId: number, messageId: string, subject: string, body: string): Promise<boolean> {
+async function process(d: Deps, m: MarketState, rowId: number, messageId: string, subject: string, rawBody: string): Promise<boolean> {
   const cfgBefore = await loadConfig(m.today);
+  // the email is untrusted text even from the authorised sender (mail can be forwarded, edited or carry hidden text): strip hidden markup, cap the length, look for manipulation
+  const signals = injectionSignals(subject + '\n' + rawBody); const body = sanitizeUntrusted(rawBody, 6000); subject = sanitizeUntrusted(subject, 200).replace(/\s+/g, ' ');
   let ch: Change;
   try { ch = await d.model.parseEmail(subject, body, m.today, describeConditions(cfgBefore)); }
   catch (e) { await logError('email.parse', e); return false; } // authorised but unparsed: new buys halt until a retry works
@@ -42,17 +50,19 @@ async function process(d: Deps, m: MarketState, rowId: number, messageId: string
     await d.mailer.send(to, `Re: ${subject}`, `Received. This looked like information only, so nothing was changed.\n\nConditions in force: ${describeConditions(cfgBefore)}.`, { inReplyTo: messageId });
     await q('UPDATE emails SET replied=true WHERE id=$1', [rowId]); return true;
   }
-  const eff = ch.unclear ? cautious(ch, cfgBefore, subject, body) : ch;
+  // an email that looks like it is trying to manipulate the system gets the cautious reading only: its own requested values are never applied
+  if (signals.length) { ch = { ...ch, unclear: true }; await logError('email.suspicious', new Error('manipulation patterns in email ' + rowId + ': ' + signals.join(','))); }
+  const eff = ch.unclear ? cautious(ch, cfgBefore, subject, body, signals.length > 0) : ch;
   const { cfg, res } = applyChange(cfgBefore, eff);
   const safe = ChangeSchema.parse({ ...eff, wants_live_account: false });
-  await q('INSERT INTO conditions(key,value,email_id,expires_on,note) VALUES($1,$2,$3,$4,$5)', ['email', JSON.stringify(safe), messageId, eff.expiry_date && /^\d{4}-\d{2}-\d{2}$/.test(eff.expiry_date) ? eff.expiry_date : null, subject.slice(0, 200)]);
+  await q('INSERT INTO conditions(key,value,email_id,expires_on,note) VALUES($1,$2,$3,$4,$5)', ['email', JSON.stringify(safe), messageId, cleanExpiry(eff.expiry_date, m.today) ? eff.expiry_date : null, subject.slice(0, 200)]);
   if (res.actions.sellAll || res.actions.sellSymbols?.length) {
     const cur = (await q1(`SELECT value FROM settings WHERE key='pending_actions'`))?.value ?? {};
     const next = { ...cur, ...(res.actions.sellAll ? { sellAll: true } : {}), sellSymbols: [...new Set([...(cur.sellSymbols ?? []), ...(res.actions.sellSymbols ?? [])])] };
     await q(`INSERT INTO settings(key,value) VALUES('pending_actions',$1) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=now()`, [JSON.stringify(next)]);
   }
   await q('UPDATE emails SET parsed=$2, applied=$3 WHERE id=$1', [rowId, JSON.stringify(ch), JSON.stringify(res)]);
-  const lines = [ch.unclear ? 'Your request was unclear, so I took the more cautious reading.' : 'Your request was applied.', '', 'CHANGED:', ...(res.changed.length ? res.changed.map(x => '- ' + x) : ['- nothing in the trading conditions']),
+  const lines = [ch.unclear ? (signals.length ? 'Parts of this email looked like an attempt to override the system own rules, so none of its requested values were applied. I took the cautious reading instead (smaller positions, higher confidence bar).' : 'Your request was unclear, so I took the more cautious reading.') : 'Your request was applied.', '', 'CHANGED:', ...(res.changed.length ? res.changed.map(x => '- ' + x) : ['- nothing in the trading conditions']),
     ...(res.actions.sellAll ? ['- sell everything at the next open run'] : []), ...(res.actions.sellSymbols?.length ? [`- sell ${res.actions.sellSymbols.join(', ')} at the next open run`] : []),
     '', 'NOT CHANGED / REFUSED:', ...(res.refused.length ? res.refused.map(x => '- ' + x) : ['- nothing refused']), ...(res.clamped.length ? ['', 'ADJUSTED TO ALLOWED RANGE:', ...res.clamped.map(x => '- ' + x)] : []),
     '', 'Hard safety rules (paper host only, no shorting, no margin, cash never below zero) cannot be changed by email.', `Now in force: ${describeConditions(cfg)}.`];
@@ -75,7 +85,7 @@ export async function runInbox(d: Deps, m: MarketState): Promise<InboxResult> {
     BODIES.set(mail.messageId, mail.text);
   }
   // process new + retry authorised-but-unparsed
-  const todo = await q(`SELECT id, message_id, subject FROM emails WHERE direction='in' AND authorised AND parsed IS NULL ORDER BY id`);
+  const todo = (await q(`SELECT id, message_id, subject FROM emails WHERE direction='in' AND authorised AND parsed IS NULL ORDER BY id`)).slice(0, 10); // a flood of mail cannot flood the model or the conditions table
   for (const r of todo) {
     if (Date.now() > d.deadlineMs) break;
     const body = BODIES.get(r.message_id) ?? mails.find(x => x.messageId === r.message_id)?.text ?? ''; // retries re-read from the mailbox batch

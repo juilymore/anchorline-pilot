@@ -7,6 +7,7 @@ import { q, q1, logError } from './db';
 import { newsKey, clientOrderId, bracketPayload, evaluateGates, rankScore, type Judge, type GateCtx, type GateCand } from './rules';
 import { trustFor } from './reconcile';
 import { cleanText, type NewsItem } from './news';
+import { sanitizeUntrusted, injectionSignals } from './sanitize';
 import { num } from './alpaca';
 import { LIMITS, QuotaError } from './gemini';
 
@@ -118,8 +119,11 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
     const lk = await d.checkLink(c.item.link);
     await q('UPDATE news_items SET link_status=$2 WHERE id=$1', [c.id, lk.status]);
     if (lk.status === 'dead') { await rej(day, 'link', 'dead link (404/410/unreachable)'); await recordRejected(d, m, c.key, c.item, null, 'dead_link', 'link returned 404/410 or was unreachable', null); continue; }
-    const fromPage = lk.html ? cleanText(lk.html) : '';
-    const text = [c.item.headline, c.item.body ?? '', fromPage].filter(Boolean).join('\n').slice(0, 9000);
+    const fromPage = lk.html ? cleanText(sanitizeUntrusted(lk.html, 600000), 8000) : '';
+    const rawText = [c.item.headline, c.item.body ?? '', lk.html ?? ''].filter(Boolean).join('\n');
+    const sig = injectionSignals(rawText);
+    if (sig.length) { await rej(day, 'safety', 'text tries to instruct the system'); await recordRejected(d, m, c.key, c.item, null, 'suspicious_text', `article text contains manipulation patterns (${sig.join(', ')}): never traded on`, null); continue; }
+    const text = sanitizeUntrusted([c.item.headline, c.item.body ?? '', fromPage].filter(Boolean).join('\n'), 9000);
     prepared.push({ c, text, link: lk.status });
   }
 

@@ -145,6 +145,8 @@ export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   if (!quoteInText(j.evidence_quote, c.articleText)) return fail('quote_not_in_text', 'evidence quote not found in the fetched article');
   const sym = j.symbol.toUpperCase();
   if (!c.sourceTickers.map(s => s.toUpperCase()).includes(sym)) return fail('symbol_mismatch', `symbol ${sym} not in the source's own ticker/CIK mapping (${c.sourceTickers.join(',') || 'none'})`);
+  // malformed or hostile data from a feed, the judge or the market API never reaches the sizing code
+  if (![c.price, c.adv, c.dayChangePct, j.confidence, c.pairTrust].every(v => typeof v === 'number' && Number.isFinite(v)) || j.confidence < 0 || j.confidence > 1 || c.price <= 0) return fail('bad_data', 'missing, non-numeric or out-of-range value from the feed, judge or market data');
   if (j.direction !== 'positive') return fail('direction', `direction is ${j.direction}`);
   if (j.already_priced_in) return fail('priced_in', 'judge says already priced in');
   if (j.is_acquisition_target) return fail('acquisition_target', 'stock is an acquisition target');

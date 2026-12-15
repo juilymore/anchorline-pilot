@@ -1,3 +1,4 @@
+import { cleanSymbols, cleanNames, cleanRules, sanitizeUntrusted } from './sanitize';
 import { z } from 'zod';
 import { q } from './db';
 
@@ -101,17 +102,23 @@ export function applyChange(cfg: Config, ch: Change): { cfg: Config; res: ApplyR
   num('take_profit_pct', ch.take_profit_pct, 0.5, 100);
   num('min_confidence', ch.min_confidence, 0, 1);
   if (typeof ch.halt_buys === 'boolean' && c.halt_buys !== ch.halt_buys) { c.halt_buys = ch.halt_buys; res.changed.push(`halt_buys = ${ch.halt_buys}`); }
-  const up = (s: string[]) => s.map(x => x.trim().toUpperCase()).filter(Boolean);
+  // every list from an email is validated in code: tickers and names must look like tickers and names; anything else is dropped and reported
+  const up = (s: string[]) => cleanSymbols(s).ok;
   const lst = (key: 'banned_symbols'|'only_symbols'|'banned_sectors'|'only_sectors'|'banned_sources'|'only_sources', v?: string[]) => {
-    if (!v) return; const n = up(v); c[key] = n; res.changed.push(`${key} = [${n.join(', ')}]`);
+    if (!v) return; const cl = key.endsWith('symbols') ? cleanSymbols(v) : cleanNames(v);
+    if (cl.dropped.length) res.refused.push(`${key}: ignored invalid entries (${cl.dropped.slice(0, 5).join(', ')})`);
+    c[key] = cl.ok; res.changed.push(`${key} = [${cl.ok.join(', ')}]`);
   };
   lst('banned_symbols', ch.banned_symbols); lst('only_symbols', ch.only_symbols);
   lst('banned_sectors', ch.banned_sectors); lst('only_sectors', ch.only_sectors);
   lst('banned_sources', ch.banned_sources); lst('only_sources', ch.only_sources);
-  if (ch.extra_report_content?.length) { c.extra_report_content = [...c.extra_report_content, ...ch.extra_report_content].slice(-10); res.changed.push('extra report content added'); }
-  if (ch.free_text_rules?.length) { c.free_text_rules = [...c.free_text_rules, ...ch.free_text_rules].slice(-10); res.changed.push(`free-text rules added (${ch.free_text_rules.length})`); }
+  if (ch.extra_report_content?.length) { const ex = ch.extra_report_content.map(x => sanitizeUntrusted(x, 200)).filter(Boolean); c.extra_report_content = [...c.extra_report_content, ...ex].slice(-10); res.changed.push('extra report content added'); }
+  if (ch.free_text_rules?.length) {
+    const fr = cleanRules(ch.free_text_rules); if (fr.dropped.length) res.refused.push(`free-text rule refused (looked like an instruction to the system, or too many): ${fr.dropped.slice(0, 3).join(' | ')}`);
+    if (fr.ok.length) { c.free_text_rules = [...c.free_text_rules, ...fr.ok].slice(-10); res.changed.push(`free-text rules added (${fr.ok.length})`); }
+  }
   if (ch.sell_all) res.actions.sellAll = true;
-  if (ch.sell_symbols?.length) res.actions.sellSymbols = up(ch.sell_symbols);
+  if (ch.sell_symbols?.length) { const ss = up(ch.sell_symbols); if (ss.length) res.actions.sellSymbols = ss; }
   return { cfg: c, res };
 }
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { PILOT_START, PROFILE } from './env';
+import { topNumbers } from './dash';
 
 // Dark dashboard theme: lavender + lime accents on near-black cards, icon rail on the left.
 export const css = `
@@ -73,6 +74,9 @@ header nav a{white-space:nowrap}
 .mrow .top{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.mrow .chips{display:flex;gap:6px;flex-wrap:wrap}.mrow .subj{font-weight:550;word-break:break-word}
 .kv{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 14px;font-size:.84rem;margin-top:10px}.kv>span:nth-child(odd){color:var(--mute)}.kv>span{word-break:break-word}
 .mrow details.edit summary{padding:3px 12px;font-size:.78rem;margin-top:8px}.mrow pre{white-space:pre-wrap;font-size:.78rem;color:var(--mute);max-width:640px;overflow-wrap:anywhere}
+.topbar{display:flex;align-items:stretch;gap:0;background:linear-gradient(180deg,#0f1012,#0a0a0c);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.topbar::-webkit-scrollbar{display:none}
+.tb{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px 24px;border-right:1px solid var(--line);min-width:130px}.tb:last-child{border-right:0}
+.tb span{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.tb b{font-size:1.25rem;font-weight:600;color:#fff;white-space:nowrap;display:flex;align-items:baseline;gap:8px}.tb b.good{color:var(--good)}.tb b.bad{color:var(--bad)}.tb b i{font-style:normal;font-size:.8rem;font-weight:500;opacity:.85}.tb.main b{font-size:1.5rem}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.tabs a{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);text-decoration:none;font-size:.85rem;transition:.2s}.tabs a:hover{color:var(--ink);border-color:rgba(51,194,122,.4)}.tabs a.on{background:rgba(51,194,122,.14);border-color:var(--good);color:var(--good);font-weight:600}
 .empty{display:flex;gap:16px;align-items:flex-start}.empty .ico{margin:0;flex:none}
 @media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
@@ -83,6 +87,7 @@ header nav a{white-space:nowrap}
  header nav{display:none;position:absolute;left:0;right:0;top:56px;flex-direction:column;gap:0;background:#0a0a0c;border-bottom:1px solid var(--line);padding:6px 14px 12px;overflow:visible;z-index:60}
  .navt:checked~nav{display:flex}
  header nav a,.more summary{padding:12px 4px;border-bottom:1px solid var(--line);font-size:1rem}
+ .tb{padding:10px 16px;min-width:118px}.tb b{font-size:1.05rem}.tb.main b{font-size:1.2rem}
  .more{width:100%}.more summary{display:flex;justify-content:space-between}.more .menu{position:static;border:0;box-shadow:none;background:none;padding:0 0 0 14px;min-width:0;animation:none}.more .menu a{border-radius:0;padding:12px 4px}
  main{padding:12px 12px 32px}h1{font-size:1.3rem}
  .hero3,.grid{grid-template-columns:1fr!important}
@@ -99,10 +104,20 @@ const P: Record<string, string> = { home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
 export const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n] ?? P.bolt} /></svg>;
 export const Ico = ({ n }: { n: string }) => <span className="ico"><Icon n={n} /></span>;
 
-export function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+export async function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+  const tn = await topNumbers();
   const test = PROFILE === 'test'; const started = test || new Date().toISOString().slice(0, 10) >= PILOT_START;
   return (<>
     <style dangerouslySetInnerHTML={{ __html: css }} />
+    <div className="topbar" role="region" aria-label="Key numbers">
+      <div className="tb main"><span>Portfolio</span><b>{tn.equity === null ? '-' : usd(tn.equity)}</b></div>
+      <div className="tb"><span>Today</span><b className={tn.dayPnl === null ? '' : cls(tn.dayPnl)}>{tn.dayPnl === null ? '-' : usd(tn.dayPnl)}<i>{tn.dayPct === null ? '' : pct(tn.dayPct)}</i></b></div>
+      <div className="tb"><span>Since start</span><b className={tn.totalPnl === null ? '' : cls(tn.totalPnl)}>{tn.totalPnl === null ? '-' : usd(tn.totalPnl)}<i>{tn.totalPct === null ? '' : pct(tn.totalPct)}</i></b></div>
+      <div className="tb"><span>Cash</span><b>{tn.cash === null ? '-' : usd(tn.cash)}</b></div>
+      <div className="tb"><span>Open positions</span><b>{tn.open ?? '-'}</b></div>
+      <div className="tb"><span>Closed trades</span><b>{tn.closed ?? '-'}</b></div>
+      <div className="tb"><span>Win rate</span><b>{tn.closed ? Math.round(((tn.wins ?? 0) / tn.closed) * 100) + '%' : '-'}</b></div>
+    </div>
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>

@@ -97,3 +97,20 @@ export async function latestRunDetail() {
   const total = await q1(`SELECT count(*)::int n FROM runs`);
   return { last: r, today, total: total?.n ?? 0 };
 }
+
+/** The headline numbers shown in the bar above the header on every page. Never throws; missing pieces come back null. */
+export async function topNumbers() {
+  const out: { equity: number | null; cash: number | null; dayPnl: number | null; dayPct: number | null; totalPnl: number | null; totalPct: number | null; open: number | null; closed: number | null; wins: number | null } = { equity: null, cash: null, dayPnl: null, dayPct: null, totalPnl: null, totalPct: null, open: null, closed: null, wins: null };
+  try {
+    const { alpaca } = await import('./alpaca');
+    const a: any = await Promise.race([alpaca.account(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
+    out.equity = Number(a.equity); out.cash = Number(a.cash); const last = Number(a.last_equity);
+    if (last > 0) { out.dayPnl = out.equity - last; out.dayPct = out.dayPnl / last; }
+    out.totalPnl = out.equity - START_EQUITY; out.totalPct = out.totalPnl / START_EQUITY;
+  } catch {}
+  try {
+    const t: any[] = await liveTrades();
+    out.open = t.filter(x => ['open', 'pending', 'closing'].includes(x.status)).length; const closed = t.filter(x => x.status === 'closed'); out.closed = closed.length; out.wins = closed.filter(x => x.win).length;
+  } catch {}
+  return out;
+}
