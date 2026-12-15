@@ -73,6 +73,7 @@ header nav a{white-space:nowrap}
 .mrow .top{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.mrow .chips{display:flex;gap:6px;flex-wrap:wrap}.mrow .subj{font-weight:550;word-break:break-word}
 .kv{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 14px;font-size:.84rem;margin-top:10px}.kv>span:nth-child(odd){color:var(--mute)}.kv>span{word-break:break-word}
 .mrow details.edit summary{padding:3px 12px;font-size:.78rem;margin-top:8px}.mrow pre{white-space:pre-wrap;font-size:.78rem;color:var(--mute);max-width:640px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.tabs a{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);text-decoration:none;font-size:.85rem;transition:.2s}.tabs a:hover{color:var(--ink);border-color:rgba(51,194,122,.4)}.tabs a.on{background:rgba(51,194,122,.14);border-color:var(--good);color:var(--good);font-weight:600}
 .empty{display:flex;gap:16px;align-items:flex-start}.empty .ico{margin:0;flex:none}
 @media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
 @media(max-width:700px){
@@ -105,7 +106,7 @@ export function Shell({ title, children }: { title: string; children: React.Reac
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
-      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/test"><Icon n="bolt" />Test</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/anand"><Icon n="user" />Anand</a><a href="/family"><Icon n="home" />Family</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/test"><Icon n="bolt" />Test</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
       <span className="acct"><span className="live" />{test ? <>Test account <b>PA31DT70U</b></> : <>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</>}</span>
     </header>
     <main>

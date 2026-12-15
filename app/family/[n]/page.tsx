@@ -11,6 +11,7 @@ export default async function Family({ params }: { params: Promise<{ n: string }
     let positions: any[] = []; let equity = 100000; try { positions = await alpaca.positions(); equity = (await alpaca.account()).equity; } catch {}
     const value = equity / SHARE, start = 100000 / SHARE;
     return (<Shell title={`Family ${k}`}>
+      <nav className="tabs" aria-label="Families">{Array.from({ length: SHARE }, (_, i) => <a key={i} href={`/family/${i + 1}`} className={i + 1 === k ? 'on' : ''} aria-current={i + 1 === k ? 'page' : undefined}>Family {i + 1}</a>)}</nav>
       <div className="card"><b>Every family holds an equal 1/{SHARE} share of the portfolio.</b> All figures below are the portfolio divided by {SHARE}.</div>
       <div className="grid"><div className="card"><div className="mute">Value</div><div className="big">{usd(value)}</div></div><div className="card"><div className="mute">Gain</div><div className={`big ${cls(value - start)}`}>{usd(value - start)}</div><div className="mute">{pct(value / start - 1)} on {usd(start)}</div></div></div>
       <h2>Holdings at your share</h2><div className="card scroll"><table><thead><tr><th>Stock</th><th>Shares</th><th>Value</th></tr></thead><tbody>{positions.length ? positions.map((p: any) => <tr key={p.symbol}><td>{p.symbol}</td><td>{(n(p.qty) / SHARE).toFixed(2)}</td><td>{usd(n(p.market_value) / SHARE)}</td></tr>) : <tr><td colSpan={3} className="mute">No holdings right now.</td></tr>}</tbody></table></div>
