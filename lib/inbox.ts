@@ -24,7 +24,7 @@ async function factualAnswer(d: Deps, m: MarketState, cfg: Config): Promise<stri
 function cautious(ch: Change, cfg: Config, subject: string, body: string, suspicious = false): Change {
   // unclear request -> the more cautious reading: smaller positions, higher bar, and the words become a binding rule.
   // Whatever the email explicitly asked for can only make this MORE cautious (smaller size, higher bar); a suspicious email contributes none of its own values.
-  const base = suspicious ? {} : Object.fromEntries(Object.entries(ch).filter(([k]) => !['unclear', 'is_change'].includes(k)));
+  const base = suspicious ? { wants_live_account: ch.wants_live_account } : Object.fromEntries(Object.entries(ch).filter(([k]) => !['unclear', 'is_change'].includes(k)));
   const cautiousPos = Math.max(1, Math.round(cfg.max_position_pct * 0.75 * 10) / 10), cautiousConf = Math.min(0.9, Math.max(cfg.min_confidence, 0.75));
   const asked = base as Partial<Change>;
   return { ...base, is_change: true, max_position_pct: Math.min(cautiousPos, typeof asked.max_position_pct === 'number' ? asked.max_position_pct : Infinity), min_confidence: Math.max(cautiousConf, typeof asked.min_confidence === 'number' ? asked.min_confidence : 0),
@@ -34,7 +34,7 @@ function cautious(ch: Change, cfg: Config, subject: string, body: string, suspic
 async function process(d: Deps, m: MarketState, rowId: number, messageId: string, subject: string, rawBody: string): Promise<boolean> {
   const cfgBefore = await loadConfig(m.today);
   // the email is untrusted text even from the authorised sender (mail can be forwarded, edited or carry hidden text): strip hidden markup, cap the length, look for manipulation
-  const signals = injectionSignals(subject + '\n' + rawBody); const body = sanitizeUntrusted(rawBody, 6000); subject = sanitizeUntrusted(subject, 200).replace(/\s+/g, ' ');
+  const signals = injectionSignals(subject + '\n' + rawBody, ['live-account']); /* a plain request to go live is refused below; it is not treated as an attack */ const body = sanitizeUntrusted(rawBody, 6000); subject = sanitizeUntrusted(subject, 200).replace(/\s+/g, ' ');
   let ch: Change;
   try { ch = await d.model.parseEmail(subject, body, m.today, describeConditions(cfgBefore)); }
   catch (e) { await logError('email.parse', e); return false; } // authorised but unparsed: new buys halt until a retry works

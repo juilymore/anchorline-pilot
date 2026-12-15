@@ -28,9 +28,9 @@ const SIGNALS: [string, RegExp][] = [
   ['encoded-blob', /[A-Za-z0-9+\/]{240,}={0,2}/],
 ];
 /** Names of the manipulation patterns found in the text (empty = none). Run on the RAW text, before sanitising. */
-export function injectionSignals(raw: unknown): string[] {
+export function injectionSignals(raw: unknown, skip: string[] = []): string[] {
   const t = String(raw ?? '').normalize('NFKC').replace(INVISIBLE, '');
-  return SIGNALS.filter(([, re]) => re.test(t)).map(([n]) => n);
+  return SIGNALS.filter(([n, re]) => !skip.includes(n) && re.test(t)).map(([n]) => n);
 }
 
 /** Symbols as tickers (BRK.B, RDS-A): 1-6 letters/digits with optional . or - part. Everything else is dropped. */
