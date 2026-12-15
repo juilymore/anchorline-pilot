@@ -27,7 +27,7 @@ export default async function Stock({ params }: { params: Promise<{ sym: string 
     alpaca.latestPrice([sym]).then(p => { last = p[sym]; }).catch(() => warn.push('latest price')),
     alpaca.bars([sym], start, end).then(b => { bars = b[sym] ?? []; }).catch(() => warn.push('price history')),
     alpaca.positions().then((ps: any[]) => { pos = ps.find(p => String(p.symbol).toUpperCase() === sym) ?? null; }).catch(() => warn.push('position')),
-    alpaca.openOrders().then((os: any[]) => { legs = os.flatMap(o => [o, ...(o.legs ?? [])]).filter(o => String(o.symbol).toUpperCase() === sym && o.side === 'sell' && LIVE.includes(o.status)); }).catch(() => warn.push('stop and target orders')),
+    alpaca.orders('status=all&nested=true&limit=100&symbols=' + encodeURIComponent(sym) + '&after=' + encodeURIComponent(new Date(Date.now() - 14 * 86400_000).toISOString())).then((os: any[]) => { legs = os.flatMap(o => [o, ...(o.legs ?? [])]).filter(o => String(o.symbol).toUpperCase() === sym && o.side === 'sell' && LIVE.includes(o.status)); }).catch(() => warn.push('stop and target orders')),
     alpaca.account().then((a: any) => { equity = Number(a.equity); }).catch(() => { /* optional */ }),
   ]);
   if (!Number.isFinite(last) && bars.length) last = bars[bars.length - 1].c;
