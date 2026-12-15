@@ -28,7 +28,7 @@ export async function scanAllowed(d: Deps, m: MarketState): Promise<{ ok: boolea
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inboxFreshHours: number | null; parsePending: boolean }): Promise<ScanResult> {
+export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inboxFreshHours: number | null; parsePending: boolean; pre?: boolean }): Promise<ScanResult> {
   const res: ScanResult = { fetched: 0, deduped: 0, screened: 0, judged: 0, passed: 0, ordered: 0, sourceFailures: [], degraded: false, judgeDown: false };
   const day = m.today;
   await q(`INSERT INTO funnel(day,stage,n) VALUES($1,'scan_runs',1) ON CONFLICT (day,stage) DO UPDATE SET n = funnel.n + 1`, [day]);
@@ -102,7 +102,14 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
     } catch (e) { await logError('screen', e); res.blocked = 'screen model unavailable'; break; }
   }
   await bump(day, 'screened', res.screened);
-  if (!kept.length) return res;
+  // Stories judged earlier by the pre-market scan wait here; the first in-session scan runs them through the gates against live prices.
+  const queued: { p: any; j: Judge }[] = [];
+  if (!opts.pre) {
+    const rows = await q(`UPDATE premarket_queue SET used=true WHERE used=false AND created_at > now() - interval '30 hours' RETURNING news_key, news_id, item, text, link, judge`);
+    for (const r of rows) { const it = r.item as any; queued.push({ p: { c: { key: r.news_key, id: r.news_id, item: { ...it, publishedAt: it.publishedAt ? new Date(it.publishedAt) : null } }, text: r.text ?? '', link: r.link ?? 'unverified' }, j: r.judge as Judge }); }
+    if (queued.length) await bump(day, 'premarket_used', queued.length);
+  }
+  if (!kept.length && !queued.length) return res;
 
   // 4) link check + article text
   const prepared: { c: (typeof kept)[number]; text: string; link: 'ok' | 'unverified' }[] = [];
@@ -148,7 +155,16 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
     for (const o of outs) { const p = batch[o.id]; if (!p) continue; if (o.needs_more_info) { await recordRejected(d, m, p.c.key, p.c.item, o, 'needs_more_info', 'still needs more info after 2 passes', null); continue; } judged.push({ p, j: o }); }
   }
   res.degraded = degraded; res.judged = judged.length; await bump(day, 'judged', judged.length);
-  if (res.judgeDown) { res.blocked = 'judge unavailable: no new buys'; return res; }
+  if (res.judgeDown && !queued.length) { res.blocked = 'judge unavailable: no new buys'; return res; }
+  if (opts.pre) {
+    // Pre-market: judge only. Nothing is ordered. Keep the judgments for the first scan after the open.
+    for (const { p, j } of judged) {
+      const { body, ...item } = p.c.item as any;
+      await q(`INSERT INTO premarket_queue(news_key,news_id,item,text,link,judge,day) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (news_key) DO NOTHING`, [p.c.key, p.c.id, JSON.stringify(item), p.text, p.link, JSON.stringify(j), day]);
+    }
+    await bump(day, 'premarket_queued', judged.length); res.blocked = 'pre-market: judged and queued, no orders until the market is open'; return res;
+  }
+  judged.push(...queued);
 
   // 6) code gates + order
   const [account, positions, openOrders] = await Promise.all([d.alpaca.account(), d.alpaca.positions(), d.alpaca.openOrders()]);

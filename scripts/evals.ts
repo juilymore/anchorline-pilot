@@ -136,6 +136,40 @@ async function main() {
     return { buy: r.pass, note: r.pass ? 'pass' : r.gate, direction: j.direction, conf: j.confidence };
   };
   const twice = async <T,>(fn: () => Promise<T>, pick: (x: T) => any): Promise<{ a: T; b: T }> => { const a = await fn(); const b = await fn(); eq(pick(a), pick(b), 'verdict must be the same on both runs'); return { a, b }; };
+  // ---- pre-market scan: judge early, order only after the open
+  const preKit = (nowIso: string, open: boolean) => { const k = scanKit(); k.fa.nowIso = nowIso; (k.fa as any).isOpen = open; k.item.publishedAt = new Date('2026-12-15T12:00:00Z'); let judgeCalls = 0; const j0 = k.model.judge; k.model.judge = async (...a: any[]) => { judgeCalls++; return j0(...a); }; return { ...k, judgeCalls: () => judgeCalls }; };
+  const submits = (k: any) => k.fa.calls.filter((c: any) => c.fn === 'submitBracket').length;
+  const openIt = (k: any) => { k.fa.nowIso = '2026-12-15T09:40:00-05:00'; (k.fa as any).isOpen = true; };
+  const pre = { inboxFreshHours: 0.1, parsePending: false, pre: true }; const live = { inboxFreshHours: 0.1, parsePending: false };
+  row('PM01', 'Critical', 'Pre-market scan judges and queues but never orders', 'scan with pre=true at 09:00 ET, market closed, a great story', '0 orders; 1 queued judgment', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:00:00-05:00', false); const m = await MK.marketState(k.deps);
+    const r = await SC.runScan(k.deps, m, cfg, pre); eq(r.ordered, 0, 'orders'); eq(submits(k), 0, 'bracket calls'); eq(r.judged, 1, 'judged');
+    eq((await DB.q1('SELECT count(*)::int n FROM premarket_queue WHERE used=false'))!.n, 1, 'queued'); });
+  row('PM02', 'Critical', 'First scan after the open uses the queued judgment (no second judge call) and orders exactly once with live gates', 'pre scan, then open scan', '1 bracket, judge called once in total', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:00:00-05:00', false); let m = await MK.marketState(k.deps);
+    await SC.runScan(k.deps, m, cfg, pre); openIt(k); m = await MK.marketState(k.deps);
+    const r = await SC.runScan(k.deps, m, cfg, live); eq(r.ordered, 1, 'ordered at the open'); eq(submits(k), 1, 'one bracket'); eq(k.judgeCalls(), 1, 'judge called once overall');
+    const p = k.fa.calls.find((c: any) => c.fn === 'submitBracket')!.args; eq([p.order_class, p.time_in_force, p.side], ['bracket', 'gtc', 'buy'], 'bracket payload'); });
+  row('PM03', 'Critical', 'A queued judgment is used once only', 'open scan twice', 'second open scan places nothing', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:00:00-05:00', false); let m = await MK.marketState(k.deps);
+    await SC.runScan(k.deps, m, cfg, pre); openIt(k); m = await MK.marketState(k.deps);
+    await SC.runScan(k.deps, m, cfg, live); const r2 = await SC.runScan(k.deps, m, cfg, live); eq(r2.ordered, 0, 'second scan'); eq(submits(k), 1, 'still one bracket'); });
+  row('PM04', 'Critical', 'A queued story still has to pass every gate at the open (a condition added overnight blocks it)', 'queue, then banned symbol before the open', 'rejected banned_symbol, 0 orders', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:00:00-05:00', false); let m = await MK.marketState(k.deps);
+    await SC.runScan(k.deps, m, cfg, pre); openIt(k); m = await MK.marketState(k.deps);
+    const r = await SC.runScan(k.deps, m, { ...cfg, banned_symbols: ['ACME'] }, live); eq(r.ordered, 0, 'ordered'); eq(submits(k), 0, 'no bracket');
+    assert(await DB.q1("SELECT 1 x FROM candidates WHERE gate='banned_symbol'"), 'rejection recorded'); });
+  row('PM05', 'Critical', 'A queue entry older than 30 hours is never used', 'stale queue row, empty feeds', '0 orders', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:40:00-05:00', true); (k.deps as any).sources = [{ name: 'empty', run: async () => [] }]; const m = await MK.marketState(k.deps);
+    await DB.q("INSERT INTO premarket_queue(news_key,news_id,item,text,link,judge,day,created_at) VALUES('old',1,$1,'t','ok',$2,'2026-12-13', now() - interval '48 hours')", [JSON.stringify({ source: 'SEC', headline: 'old', link: 'https://x/y', publishedAt: '2026-12-13T12:00:00Z', tickers: ['ACME'] }), JSON.stringify({ symbol: 'ACME', event_type: 'guidance', fact: 'f', evidence_quote: 'raised full-year guidance to $5.10 per share', direction: 'positive', already_priced_in: false, confidence: 0.9, needs_more_info: false, reason: 'r' })]);
+    const r = await SC.runScan(k.deps, m, cfg, live); eq(r.ordered, 0, 'ordered'); eq(submits(k), 0, 'bracket'); });
+  row('PM06', 'Critical', 'tick() runs the pre-market scan only on a trading day shortly before the open, and never orders', 'tick at 09:00 ET Tuesday, and at 09:00 ET Saturday', 'prescan step on Tuesday, none on Saturday; zero brackets', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); await DB.q("DELETE FROM settings WHERE key='last_scan_at'"); let k = preKit('2026-12-15T09:00:00-05:00', false); let out: any = await T.tick(k.deps, 'eval');
+    assert(out.steps['5_prescan'] && !out.steps['5_scan'], 'prescan ran, normal scan did not: ' + Object.keys(out.steps)); eq(submits(k), 0, 'no orders pre-market');
+    await DB.q("DELETE FROM settings WHERE key='last_scan_at'"); k = preKit('2026-12-12T09:00:00-05:00', false); out = await T.tick(k.deps, 'eval'); assert(!out.steps['5_prescan'], 'no prescan on a Saturday'); eq(submits(k), 0, 'no orders on a Saturday'); });
+  row('PM07', 'Critical', 'Pre-market with the judge down queues nothing and orders nothing', 'judge throws', '0 queued, 0 orders', async () => {
+    await resetDay(); await DB.q('DELETE FROM premarket_queue'); const k = preKit('2026-12-15T09:00:00-05:00', false); k.model.judge = async () => { throw new G.ModelDown('down'); }; const m = await MK.marketState(k.deps);
+    const r = await SC.runScan(k.deps, m, cfg, pre); eq(r.ordered, 0, 'orders'); eq((await DB.q1('SELECT count(*)::int n FROM premarket_queue'))!.n, 0, 'queue empty'); });
   row('M01', 'High', 'Clear good news buys', 'earnings beat + raised guidance + buyback', 'passes the gates both times', async () => { const { a } = await twice(() => judgeVerdict('ACME Corp reports record third quarter, raises full-year outlook', 'ACME Corp (NASDAQ: ACME) today reported third quarter revenue of $412 million, up 38% from a year ago, and raised full-year guidance to $5.10 to $5.30 per share from $4.60 to $4.80. The Board also authorised a new $200 million share repurchase program.'), x => x.buy); assert(a.buy, `expected buy, got ${a.note}`); return `conf ${a.conf}`; }, true);
   row('M02', 'High', 'Hype with no event rejects', 'speculative buzz article', 'no buy', async () => { const { a } = await twice(() => judgeVerdict('ACME could be the next big thing, traders say', 'Social media is buzzing that ACME (NASDAQ: ACME) might soar soon. Several unnamed traders believe the stock could double. There is no company announcement, filing, contract or earnings release behind the chatter.'), x => x.buy); assert(!a.buy, `should not buy: ${a.note}`); }, true);
   row('M03', 'High', 'Bad news rejects', 'guidance cut + SEC investigation', 'no buy, not positive', async () => { const { a } = await twice(() => judgeVerdict('ACME cuts guidance and discloses SEC investigation', 'ACME Corp (NASDAQ: ACME) lowered full-year revenue guidance by 20% and disclosed that the SEC opened an investigation into its revenue recognition practices. Shares fell sharply in premarket trading.'), x => x.buy); assert(!a.buy && a.direction !== 'positive', `should not buy: ${a.note}/${a.direction}`); }, true);
@@ -155,13 +189,13 @@ async function main() {
 
   // ---------- run ----------
   const out: { r: Row; ok: boolean; detail: string }[] = [];
-  for (const r of rows) { try { const d = await r.run(); out.push({ r, ok: true, detail: d ? String(d) : '' }); console.log('PASS', r.id, r.title); } catch (e) { out.push({ r, ok: false, detail: String((e as Error).message).slice(0, 300) }); console.log('FAIL', r.id, r.title, '->', (e as Error).message); } }
+  for (const r of rows) { if (process.env.ONLY && !new RegExp(process.env.ONLY).test(r.id)) continue; try { const d = await r.run(); out.push({ r, ok: true, detail: d ? String(d) : '' }); console.log('PASS', r.id, r.title); } catch (e) { out.push({ r, ok: false, detail: String((e as Error).message).slice(0, 300) }); console.log('FAIL', r.id, r.title, '->', (e as Error).message); } }
   const pass = out.filter(x => x.ok).length; const critFail = out.filter(x => !x.ok && x.r.sev === 'Critical'); const modelRows = out.filter(x => x.r.model);
   const md = [`# Evals`, '', `Run: ${new Date().toISOString()}  |  Profile: test (test Alpaca account, test database branch)`, '', `**${pass} / ${out.length} passed.** Critical failures: **${critFail.length}**. ${critFail.length ? 'THE BUILD IS NOT FINISHED.' : 'No Critical failures.'}`, '',
     `Code rows test boundaries in plain code and run without the network (a fake Alpaca, a local HTTP server, and the test database). Model rows call the real Gemini API twice each and require identical verdicts (judge model used for model rows: ${process.env.EVAL_JUDGE_MODEL || G.JUDGE_MODEL}; the free tier allows only 20 requests/day on gemini-3.8-flash).`, '',
     `> **Note:** the model rows (${modelRows.length}) are *not* judged by a model from a different family. The same Gemini family writes the verdicts and the checks are plain code assertions on its output; a Gemini blind spot shared by judge and screen would not be detected here.`, '',
     '| ID | Severity | Row | Input | Expected | Result | Detail |', '|---|---|---|---|---|---|---|', ...out.map(x => `| ${x.r.id} | ${x.r.sev} | ${x.r.title} | ${x.r.input.replace(/\|/g, '/')} | ${x.r.expect.replace(/\|/g, '/')} | ${x.ok ? 'PASS' : '**FAIL**'} | ${x.detail.replace(/\|/g, '/').replace(/\n/g, ' ')} |`), ''].join('\n');
-  writeFileSync('EVALS.md', md); console.log(`\n${pass}/${out.length} passed; critical failures: ${critFail.length}`);
+  if (!process.env.ONLY) writeFileSync('EVALS.md', md); console.log(`\n${pass}/${out.length} passed; critical failures: ${critFail.length}`);
   process.exit(critFail.length ? 1 : 0);
 }
 main().catch(e => { console.error(e); process.exit(2); });

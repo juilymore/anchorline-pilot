@@ -28,6 +28,7 @@ export async function q1(text: string, params: any[] = []): Promise<Row | null> 
 }
 
 export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS premarket_queue (id serial PRIMARY KEY, news_key text UNIQUE NOT NULL, news_id int, item jsonb NOT NULL, text text, link text, judge jsonb NOT NULL, day date, used boolean DEFAULT false, created_at timestamptz DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS conditions (id serial PRIMARY KEY, key text NOT NULL, value jsonb NOT NULL, set_at timestamptz DEFAULT now(), email_id text, expires_on date, note text)`,
   `CREATE TABLE IF NOT EXISTS lease (name text PRIMARY KEY, holder text, expires_at timestamptz)`,

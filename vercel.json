@@ -10,7 +10,8 @@
     { "path": "/api/tick/8", "schedule": "0 19 * * 1-5" },
     { "path": "/api/tick/9", "schedule": "0 20 * * 1-5" },
     { "path": "/api/tick/10", "schedule": "0 21 * * 1-5" },
-    { "path": "/api/tick/11", "schedule": "0 22 * * 1-5" }
+    { "path": "/api/tick/11", "schedule": "0 22 * * 1-5" },
+    { "path": "/api/tick/12", "schedule": "35 14 * * 1-5" }
   ],
   "functions": { "app/api/tick/**/*.ts": { "maxDuration": 300 } }
 }

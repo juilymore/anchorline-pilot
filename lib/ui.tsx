@@ -43,13 +43,13 @@ header nav a{display:inline-flex;align-items:center;gap:7px;transition:.2s}heade
 header nav a.on{color:var(--ink);border-bottom-color:var(--good)}
 .card{position:relative;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s;background:linear-gradient(160deg,#1c1d20,#141517);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 30px -12px rgba(0,0,0,.7)}
 .grid .card,a.card,.hero .card{transform-style:preserve-3d}
-.card:hover{transform:perspective(900px) translateY(-6px) rotateX(3deg) rotateY(-2deg);border-color:rgba(51,194,122,.45);box-shadow:0 24px 50px -14px rgba(51,194,122,.28),0 1px 0 rgba(255,255,255,.08) inset}
+.card:hover{border-color:rgba(51,194,122,.35)}a.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -16px rgba(51,194,122,.3)}
 .card.glow::before{content:"";position:absolute;inset:-1px;border-radius:19px;padding:1px;background:linear-gradient(120deg,transparent 30%,rgba(51,194,122,.7),transparent 70%) 0 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 4s linear infinite;pointer-events:none}
 .ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(51,194,122,.12);color:var(--good);margin-bottom:10px;transition:.3s}
 .ico svg{width:20px;height:20px}.card:hover .ico{transform:translateZ(30px) rotate(-8deg) scale(1.12);background:rgba(51,194,122,.25)}
 .live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:8px;animation:pulse 1.6s infinite}
 .big:not(.good):not(.bad){color:#fff}
-tbody tr{transition:background .2s,transform .2s}tbody tr:hover{background:rgba(51,194,122,.07);transform:translateX(3px)}
+tbody tr{transition:background .2s}tbody tr:hover{background:rgba(51,194,122,.07)}
 .pill{transition:.2s}.pill:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px -6px rgba(51,194,122,.4)}
 button{transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(51,194,122,.6)}
 svg path[data-line]{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s .3s ease-out forwards}
@@ -63,7 +63,9 @@ details.edit[open] summary{border-color:var(--good)}details.edit form{margin-top
 .stack{display:grid;gap:14px}
 html,body{max-width:100%;overflow-x:hidden}
 .scroll{max-width:100%;-webkit-overflow-scrolling:touch}
-header nav{overflow-x:auto;scrollbar-width:none}header nav a{white-space:nowrap}
+header nav a{white-space:nowrap}
+.more{position:relative}.more summary{list-style:none;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center;gap:6px;padding:6px 0;border-bottom:2px solid transparent;transition:.2s}.more summary::-webkit-details-marker{display:none}.more summary:hover,.more[open] summary{color:var(--ink)}.more summary svg{width:14px;height:14px;transition:.2s}.more[open] summary svg{transform:rotate(180deg)}
+.more .menu{position:absolute;top:42px;left:-12px;min-width:210px;background:#0d0d0f;border:1px solid var(--line);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:2px;z-index:70;box-shadow:0 24px 50px -16px rgba(0,0,0,.8);animation:rise .25s both}.more .menu a{padding:10px 12px;border-radius:10px}.more .menu a:hover{background:var(--card2)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:.74rem;line-height:1.5;border:1px solid var(--line);background:var(--card2);color:var(--mute);white-space:nowrap}
 .chip.good{color:var(--good);background:rgba(51,194,122,.1);border-color:rgba(51,194,122,.35)}.chip.bad{color:var(--bad);background:rgba(240,87,91,.1);border-color:rgba(240,87,91,.35)}
 .h2i{display:flex;align-items:center;gap:10px}.h2i .ico{margin:0;width:30px;height:30px;border-radius:10px}.h2i .ico svg{width:16px;height:16px}
@@ -79,7 +81,8 @@ header nav{overflow-x:auto;scrollbar-width:none}header nav a{white-space:nowrap}
  .burger svg{width:22px;height:22px}
  header nav{display:none;position:absolute;left:0;right:0;top:56px;flex-direction:column;gap:0;background:#0a0a0c;border-bottom:1px solid var(--line);padding:6px 14px 12px;overflow:visible;z-index:60}
  .navt:checked~nav{display:flex}
- header nav a{padding:12px 4px;border-bottom:1px solid var(--line);font-size:1rem}
+ header nav a,.more summary{padding:12px 4px;border-bottom:1px solid var(--line);font-size:1rem}
+ .more{width:100%}.more summary{display:flex;justify-content:space-between}.more .menu{position:static;border:0;box-shadow:none;background:none;padding:0 0 0 14px;min-width:0;animation:none}.more .menu a{border-radius:0;padding:12px 4px}
  main{padding:12px 12px 32px}h1{font-size:1.3rem}
  .hero3,.grid{grid-template-columns:1fr!important}
  .card{padding:14px 16px;border-radius:16px}
@@ -102,15 +105,15 @@ export function Shell({ title, children }: { title: string; children: React.Reac
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
-      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/test"><Icon n="bolt" />Test</a><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/settings"><Icon n="gear" />Settings</a></nav>
-      <span className="acct"><span className="live" />{test ? <>Test account <b>PA31DT70U</b> &middot; trades any open day</> : <>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</>}</span>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/anand"><Icon n="user" />Anand</a><a href="/test"><Icon n="bolt" />Test</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
+      <span className="acct"><span className="live" />{test ? <>Test account <b>PA31DT70U</b></> : <>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</>}</span>
     </header>
     <main>
       <h1>{title}</h1>
       {test && <div className="banner"><b>Test mode.</b> Everything on this site is the real system running on the separate test Alpaca paper account (PA31DT70U): real news, real Gemini judging, real rules and real paper orders, on any open market day. Paper money only. Not investment advice.</div>}
       {!started && <div className="banner"><b>Pilot starts 14 December 2026.</b> Until then this page shows no trades: only live-pilot records are shown. Paper money only. Not investment advice.</div>}
       {children}
-      <p className="foot">Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice.</p>
+      <p className="foot">{test ? 'Anchorline Pilot, test mode: the real system on a separate $100,000 Alpaca paper account. Not investment advice.' : 'Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice.'}</p>
     </main>
   </>);
 }

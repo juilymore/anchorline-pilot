@@ -74,6 +74,11 @@ export async function tick(d: Deps, trigger: string): Promise<TickSummary> {
       const allowed = await scanAllowed(d, m);
       if (allowed.ok) await step(runId, '5_scan', steps, () => runScan(d, m, cfg, { inboxFreshHours: fresh, parsePending: parsePending > 0 || (await_unparsed(parsePending)) }));
       else steps['5_scan'] = { ok: true, skipped: allowed.why };
+    } else if (!m.isOpen && m.tradingDayOk && m.openAt && m.now < m.openAt && m.openAt.getTime() - m.now.getTime() <= 100 * 60_000 && Date.now() < d.deadlineMs) {
+      // Pre-market scan: read and judge overnight and early news now; orders wait for the open.
+      const allowed = await scanAllowed(d, m);
+      if (allowed.ok) await step(runId, '5_prescan', steps, () => runScan(d, m, cfg, { inboxFreshHours: fresh, parsePending: false, pre: true }));
+      else steps['5_prescan'] = { ok: true, skipped: allowed.why };
     } else steps['5_scan'] = { ok: true, skipped: 'market not open for new buys right now' };
     return finish(runId, dbOk, steps, true);
   } finally {
