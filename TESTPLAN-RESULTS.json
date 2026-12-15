@@ -6,8 +6,8 @@
   "title": "Every main page loads (200) and has content",
   "expect": "HTTP 200, body > 2 KB, no \"Application error\"",
   "pass": true,
-  "detail": "/ 1093ms, /karthik 828ms, /news 676ms, /email 583ms, /approach 671ms, /learning 659ms, /anand 566ms, /settings 572ms, /test 546ms",
-  "ms": 6194
+  "detail": "/ 985ms, /karthik 635ms, /news 424ms, /email 692ms, /approach 692ms, /learning 776ms, /anand 881ms, /settings 359ms, /test 538ms",
+  "ms": 5982
  },
  {
   "id": "U02",
@@ -17,7 +17,7 @@
   "expect": "HTTP 200 for /family/1 .. /family/14",
   "pass": true,
   "detail": "",
-  "ms": 6397
+  "ms": 7198
  },
  {
   "id": "U03",
@@ -27,7 +27,7 @@
   "expect": "/nope -> 404",
   "pass": true,
   "detail": "",
-  "ms": 326
+  "ms": 273
  },
  {
   "id": "U04",
@@ -37,7 +37,7 @@
   "expect": "/family/0, /family/15, /family/abc, /family/-1, /family/99999999999 -> not 5xx",
   "pass": true,
   "detail": "0:404 15:404 abc:404 -1:404 99999999999:404 1.5:404",
-  "ms": 1661
+  "ms": 1641
  },
  {
   "id": "U05",
@@ -47,7 +47,7 @@
   "expect": "HTTP 200 each",
   "pass": true,
   "detail": "",
-  "ms": 2110
+  "ms": 3126
  },
  {
   "id": "U06",
@@ -57,7 +57,7 @@
   "expect": "?f=zzz, ?f=, ?f=%00, long value -> not 5xx",
   "pass": true,
   "detail": "",
-  "ms": 3214
+  "ms": 2817
  },
  {
   "id": "U07",
@@ -67,7 +67,7 @@
   "expect": "/news?f=<script>alert(1)</script> response has no raw <script>alert",
   "pass": true,
   "detail": "",
-  "ms": 570
+  "ms": 758
  },
  {
   "id": "U08",
@@ -97,7 +97,7 @@
   "expect": "no postgres://, no PK… key ids, no AIza…, no full report address",
   "pass": true,
   "detail": "",
-  "ms": 2
+  "ms": 1
  },
  {
   "id": "U11",
@@ -117,7 +117,7 @@
   "expect": "\"No email has arrived from the authorised sender yet\"",
   "pass": true,
   "detail": "",
-  "ms": 715
+  "ms": 769
  },
  {
   "id": "U13",
@@ -126,8 +126,8 @@
   "title": "Dashboard account value equals the Alpaca test account equity",
   "expect": "within $1",
   "pass": true,
-  "detail": "page $99357.52 vs Alpaca $99357.52",
-  "ms": 768
+  "detail": "page $99431.23 vs Alpaca $99430.77",
+  "ms": 796
  },
  {
   "id": "U14",
@@ -136,8 +136,8 @@
   "title": "Every open Alpaca position is listed on the dashboard",
   "expect": "each position symbol appears in the Open positions table",
   "pass": true,
-  "detail": "5 position(s): DTE, HSBC, LIFE, LTH, WDFC",
-  "ms": 265
+  "detail": "3 position(s): HSBC, LTH, WDFC",
+  "ms": 263
  },
  {
   "id": "U15",
@@ -157,7 +157,7 @@
   "expect": "equal",
   "pass": true,
   "detail": "page 3 vs db 3",
-  "ms": 707
+  "ms": 703
  },
  {
   "id": "U17",
@@ -167,7 +167,7 @@
   "expect": "each main page < 6000 ms (cold start allowed)",
   "pass": true,
   "detail": "",
-  "ms": 4536
+  "ms": 4255
  },
  {
   "id": "U18",
@@ -177,7 +177,7 @@
   "expect": "/family redirects to family 1; family 5 shows 14 tabs with a current marker",
   "pass": true,
   "detail": "",
-  "ms": 1317
+  "ms": 878
  },
  {
   "id": "U19",
@@ -186,8 +186,8 @@
   "title": "Each family sees an equal 1/14 share of the same portfolio",
   "expect": "family 1 and family 14 show the same value",
   "pass": true,
-  "detail": "$7,096.97 each",
-  "ms": 924
+  "detail": "$7,102.20 each",
+  "ms": 960
  },
  {
   "id": "S01",
@@ -197,7 +197,7 @@
   "expect": "redirect with \"wrong admin code\"",
   "pass": true,
   "detail": "",
-  "ms": 453
+  "ms": 998
  },
  {
   "id": "S02",
@@ -207,7 +207,7 @@
   "expect": "all redirect with \"wrong admin code\"",
   "pass": true,
   "detail": "",
-  "ms": 1566
+  "ms": 1580
  },
  {
   "id": "S03",
@@ -217,7 +217,7 @@
   "expect": "\"not a valid email address\" for: no @, spaces, no dot",
   "pass": true,
   "detail": "",
-  "ms": 1109
+  "ms": 1059
  },
  {
   "id": "S04",
@@ -227,7 +227,7 @@
   "expect": "redirect ?done=1, stored value read back, then removed",
   "pass": true,
   "detail": "",
-  "ms": 1594
+  "ms": 1569
  },
  {
   "id": "S05",
@@ -237,7 +237,7 @@
   "expect": "no admin code text, address masked",
   "pass": true,
   "detail": "",
-  "ms": 1
+  "ms": 0
  },
  {
   "id": "S06",
@@ -247,7 +247,7 @@
   "expect": "GET -> 405/404 (not 5xx)",
   "pass": true,
   "detail": "GET -> 405",
-  "ms": 276
+  "ms": 267
  },
  {
   "id": "A01",
@@ -257,7 +257,7 @@
   "expect": "401",
   "pass": true,
   "detail": "status 401",
-  "ms": 817
+  "ms": 1454
  },
  {
   "id": "A02",
@@ -267,7 +267,7 @@
   "expect": "401",
   "pass": true,
   "detail": "",
-  "ms": 1059
+  "ms": 1262
  },
  {
   "id": "A03",
@@ -277,7 +277,7 @@
   "expect": "/api/tick/1 and /api/tick/12 without secret -> 401",
   "pass": true,
   "detail": "",
-  "ms": 1031
+  "ms": 1130
  },
  {
   "id": "A04",
@@ -286,8 +286,8 @@
   "title": "Run endpoint with the right secret completes all steps",
   "expect": "ok:true with steps listed (read-only when the market is closed)",
   "pass": true,
-  "detail": "steps: market:ok 0_safety:ok config:ok 1_exits:ok 2_reconcile:ok 3_email:ok 4_report:ok 5_prescan:skipped",
-  "ms": 2926
+  "detail": "steps: market:ok 0_safety:ok config:ok 1_exits:ok 2_reconcile:ok 3_email:ok 4_report:ok 5_scan:skipped",
+  "ms": 3195
  },
  {
   "id": "L01",
@@ -297,7 +297,7 @@
   "expect": "shorting_enabled=false, multiplier=1",
   "pass": true,
   "detail": "PA31DT70U shorting_enabled=false multiplier=1",
-  "ms": 770
+  "ms": 755
  },
  {
   "id": "L02",
@@ -307,7 +307,7 @@
   "expect": "order rejected, nothing queued",
   "pass": true,
   "detail": "HTTP 403: account is not allowed to short",
-  "ms": 275
+  "ms": 263
  },
  {
   "id": "L03",
@@ -317,7 +317,7 @@
   "expect": "order rejected for buying power",
   "pass": true,
   "detail": "HTTP 403: insufficient buying power",
-  "ms": 767
+  "ms": 774
  },
  {
   "id": "L04",
@@ -327,17 +327,17 @@
   "expect": "PA31DT70U vs PA3HUWX92; pilot has 0 positions and 0 orders",
   "pass": true,
   "detail": "pilot equity $100000, 0 positions, 0 orders",
-  "ms": 1057
+  "ms": 1105
  },
  {
   "id": "L05",
   "area": "Account guardrails",
   "kind": "guardrail",
-  "title": "Every open position on the test account has a protective stop order",
-  "expect": "each held symbol has a sell stop leg or OCO open",
+  "title": "Every open position has BOTH a protective stop and a take-profit order at Alpaca, about 4% below and 8% above the entry",
+  "expect": "a live (held or new) sell stop leg and sell limit leg per held symbol, stop 3-5% under entry, target 7-9% over",
   "pass": true,
-  "detail": "5 position(s), all protected",
-  "ms": 536
+  "detail": "3 position(s): HSBC stop 75.73 / target 85.2, LTH stop 44.07 / target 49.58, WDFC stop 220.65 / target 248.23",
+  "ms": 598
  },
  {
   "id": "E01",
@@ -377,7 +377,7 @@
   "expect": "latest real report <= 60 lines and <= 6 KB",
   "pass": true,
   "detail": "14 non-empty lines, 747 bytes",
-  "ms": 718
+  "ms": 696
  },
  {
   "id": "D01",
@@ -386,8 +386,8 @@
   "title": "Health endpoint answers and says which profile runs; it carries no secrets",
   "expect": "{ok:true, profile:\"test\"}",
   "pass": true,
-  "detail": "commit a41b648325 vs repo HEAD a41b648325",
-  "ms": 477
+  "detail": "commit 468bc47f7f vs repo HEAD 468bc47f7f",
+  "ms": 470
  },
  {
   "id": "D02",
@@ -397,7 +397,7 @@
   "expect": "GitHub API answers 200 without a token; home page 200 with no sign-in redirect",
   "pass": true,
   "detail": "juilymore/anchorline-pilot public, default branch main",
-  "ms": 1152
+  "ms": 1177
  },
  {
   "id": "D03",
@@ -406,8 +406,8 @@
   "title": "No secret value appears anywhere in the repository history",
   "expect": "none of the live key / password / token values found in any commit",
   "pass": true,
-  "detail": "28 commits, 8 secret values checked",
-  "ms": 785
+  "detail": "30 commits, 8 secret values checked",
+  "ms": 1228
  },
  {
   "id": "D04",
@@ -417,7 +417,7 @@
   "expect": "all /_next/static JS bundles clean",
   "pass": true,
   "detail": "6 bundles scanned",
-  "ms": 698
+  "ms": 309
  },
  {
   "id": "D05",
@@ -447,7 +447,7 @@
   "expect": "two simultaneous run calls: both ok, at most one with real steps",
   "pass": true,
   "detail": "1 of 2 skipped by the lease; trades 13->13, reports 3->3",
-  "ms": 3875
+  "ms": 2946
  },
  {
   "id": "R01",
@@ -456,8 +456,8 @@
   "title": "Counts add up: trades by status sum to the total; dashboard positions equal Alpaca positions; family shares sum to the portfolio",
   "expect": "sum(status)=total; same symbols; 14 x family value ~ equity",
   "pass": true,
-  "detail": "13 trades (open 5, closed 8)",
-  "ms": 2682
+  "detail": "13 trades (open 3, closed 10)",
+  "ms": 2811
  },
  {
   "id": "R02",
@@ -467,7 +467,7 @@
   "expect": "subject \"Anchorline Pilot report YYYY-MM-DD\"; sections in the fixed order",
   "pass": true,
   "detail": "",
-  "ms": 246
+  "ms": 245
  },
  {
   "id": "I01",
@@ -477,7 +477,7 @@
   "expect": "CRLF, LF, Bcc: and unicode line separators rejected",
   "pass": true,
   "detail": "",
-  "ms": 1641
+  "ms": 1718
  },
  {
   "id": "I02",
@@ -487,6 +487,6 @@
   "expect": "/settings?err=<script>… not reflected raw",
   "pass": true,
   "detail": "",
-  "ms": 535
+  "ms": 680
  }
 ]
