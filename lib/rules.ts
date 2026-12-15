@@ -150,6 +150,8 @@ export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   if (j.direction !== 'positive') return fail('direction', `direction is ${j.direction}`);
   if (j.already_priced_in) return fail('priced_in', 'judge says already priced in');
   if (j.is_acquisition_target) return fail('acquisition_target', 'stock is an acquisition target');
+  if ((cfg.blocked_event_types ?? []).includes(String(j.event_type))) return fail('event_type', `${j.event_type} stories are not traded: an opinion about the stock, not a company event`);
+  if (j.event_type === 'product' && j.confidence < (cfg.product_min_confidence ?? 0.9)) return fail('weak_product_news', `product or milestone news needs confidence ${cfg.product_min_confidence ?? 0.9}; got ${j.confidence}`);
   const minConf = ctx.degraded ? Math.max(0.75, cfg.min_confidence) : cfg.min_confidence;
   if (!(j.confidence >= minConf)) return fail('confidence', `confidence ${j.confidence} below ${minConf}`);
   const combined = 0.7 * j.confidence + 0.3 * c.pairTrust;
