@@ -1,3 +1,4 @@
+import { BUILT_BY } from './identity';
 // Two profiles: "pilot" (the real submission account + prod DB) and "test" (end-to-end testing account + test DB branch).
 export type Profile = 'pilot' | 'test';
 
@@ -23,7 +24,7 @@ export function env() {
     // Resend: the system mailbox. Sending and receiving both go through it when a key is set; Gmail stays as the fallback.
     resendKey: process.env.RESEND_API_KEY || '',
     mailFrom: process.env.MAIL_FROM || 'system@anchorline.joules.co.in',
-    mailFromName: process.env.MAIL_FROM_NAME || 'Anchorline Pilot',
+    mailFromName: process.env.MAIL_FROM_NAME || `Anchorline Pilot by ${BUILT_BY}`,
     reportCc: (process.env.REPORT_CC || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x)),
   };
 }
@@ -35,3 +36,4 @@ export const WINDOW = PROFILE === 'test'
   : { start: '2026-12-14', end: '2026-12-18', final: '2026-12-18' };
 export const PILOT_START = '2026-12-14';
 export const PILOT_END = '2026-12-18';
+

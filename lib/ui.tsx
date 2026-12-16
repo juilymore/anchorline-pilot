@@ -1,3 +1,4 @@
+import { BUILT_BY, BUILT_BY_LINE } from './identity';
 import React from 'react';
 import { topNumbers } from './dash';
 
@@ -39,6 +40,7 @@ body::before{background:#1fbf7a;top:-180px;left:-120px}body::after{background:#5
 main>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}main>*:nth-child(4){animation-delay:.16s}main>*:nth-child(5){animation-delay:.22s}main>*:nth-child(6){animation-delay:.28s}main>*:nth-child(n+7){animation-delay:.34s}
 .grid>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.grid>*:nth-child(2){animation-delay:.08s}.grid>*:nth-child(3){animation-delay:.16s}.grid>*:nth-child(4){animation-delay:.24s}
 .brand i{display:grid;place-items:center;background:linear-gradient(135deg,#43e08f,#1a9a5c);box-shadow:0 4px 16px rgba(51,194,122,.5);animation:spin3d 7s linear infinite;transform-style:preserve-3d;color:#04130b}
+.brand small.by{font-size:.68rem;font-weight:400;color:var(--mute);margin-left:2px;white-space:nowrap}
 .brand i svg{width:16px;height:16px}
 header nav a{display:inline-flex;align-items:center;gap:7px;transition:.2s}header nav a svg{width:16px;height:16px;transition:.25s}header nav a:hover svg{transform:translateY(-2px) scale(1.2);color:var(--good)}
 header nav a.on{color:var(--ink);border-bottom-color:var(--good)}
@@ -82,6 +84,7 @@ header nav a{white-space:nowrap}
 @media(max-width:1000px){header.bar{gap:16px}.acct{display:none}header nav{gap:16px}}
 @media(max-width:700px){
  header.bar{position:sticky;gap:10px;padding:0 14px;height:56px;flex-wrap:nowrap}
+ .brand small.by{display:none}
  .burger{display:inline-grid;place-items:center;width:40px;height:40px;margin-left:auto;border-radius:12px;background:var(--card2);cursor:pointer}
  .burger svg{width:22px;height:22px}
  header nav{display:none;position:absolute;left:0;right:0;top:56px;flex-direction:column;gap:0;background:#0a0a0c;border-bottom:1px solid var(--line);padding:6px 14px 12px;overflow:visible;z-index:60}
@@ -120,7 +123,7 @@ export async function Shell({ title, children }: { title: string; children: Reac
       <div className="tb"><span>Win rate</span><b>{tn.closed ? Math.round(((tn.wins ?? 0) / tn.closed) * 100) + '%' : '-'}</b></div>
     </div>
     <header className="bar">
-      <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
+      <a className="brand" href="/" title={BUILT_BY_LINE}><i><Icon n="bolt" /></i>Anchorline<small className="by">by {BUILT_BY}</small></a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
       <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/anand"><Icon n="user" />Anand</a><a href="/family"><Icon n="home" />Family</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/stock"><Icon n="trend" />Stocks</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
       <span className="acct"><span className="live" /><>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</></span>
@@ -129,7 +132,7 @@ export async function Shell({ title, children }: { title: string; children: Reac
     <main>
       <h1>{title}</h1>
       {children}
-      <p className="foot">Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice.</p>
+      <p className="foot">Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice. {BUILT_BY_LINE}</p>
     </main>
   </>);
 }
