@@ -6,8 +6,8 @@
   "title": "Every main page loads (200) and has content",
   "expect": "HTTP 200, body > 2 KB, no \"Application error\"",
   "pass": true,
-  "detail": "/ 539ms, /karthik 590ms, /news 778ms, /email 628ms, /approach 698ms, /learning 431ms, /anand 557ms, /settings 537ms, /test 52ms",
-  "ms": 4810
+  "detail": "/ 1255ms, /karthik 867ms, /news 1130ms, /email 701ms, /approach 940ms, /learning 660ms, /anand 579ms, /settings 362ms",
+  "ms": 6495
  },
  {
   "id": "U02",
@@ -17,7 +17,7 @@
   "expect": "HTTP 200 for /family/1 .. /family/14",
   "pass": true,
   "detail": "",
-  "ms": 6037
+  "ms": 6737
  },
  {
   "id": "U03",
@@ -27,7 +27,7 @@
   "expect": "/nope -> 404",
   "pass": true,
   "detail": "",
-  "ms": 49
+  "ms": 320
  },
  {
   "id": "U04",
@@ -37,7 +37,7 @@
   "expect": "/family/0, /family/15, /family/abc, /family/-1, /family/99999999999 -> not 5xx",
   "pass": true,
   "detail": "0:404 15:404 abc:404 -1:404 99999999999:404 1.5:404",
-  "ms": 1686
+  "ms": 1761
  },
  {
   "id": "U05",
@@ -47,7 +47,7 @@
   "expect": "HTTP 200 each",
   "pass": true,
   "detail": "",
-  "ms": 2552
+  "ms": 2551
  },
  {
   "id": "U06",
@@ -57,7 +57,7 @@
   "expect": "?f=zzz, ?f=, ?f=%00, long value -> not 5xx",
   "pass": true,
   "detail": "",
-  "ms": 3940
+  "ms": 3558
  },
  {
   "id": "U07",
@@ -67,27 +67,37 @@
   "expect": "/news?f=<script>alert(1)</script> response has no raw <script>alert",
   "pass": true,
   "detail": "",
-  "ms": 814
+  "ms": 792
  },
  {
   "id": "U08",
   "area": "Header",
   "kind": "positive",
-  "title": "Header shows 4 main links and a More menu with 5 links on every page",
-  "expect": "Dashboard, Karthik, News, Email + More (Approach, Learning, Anand, Test, Settings)",
+  "title": "Header shows the main links, Anand, Family and a More menu on every page",
+  "expect": "Dashboard, Karthik, News, Email, Anand, Family + More (Approach, Stocks, Learning, Settings)",
   "pass": true,
   "detail": "",
-  "ms": 1
+  "ms": 0
  },
  {
   "id": "U09",
   "area": "Header",
   "kind": "positive",
-  "title": "Test-mode banner and test account label are shown; the old \"Pilot starts\" banner is gone",
-  "expect": "Test mode + PA31DT70U present; no \"Pilot starts 14 December\"",
+  "title": "No page mentions a test account or test mode; one plain \"Paper account\" label is shown",
+  "expect": "no \"Test mode\", no \"Test account\", no account number, no \"Pilot starts\" banner",
   "pass": true,
   "detail": "",
   "ms": 1
+ },
+ {
+  "id": "U20",
+  "area": "Header",
+  "kind": "positive",
+  "title": "The dashboard does not repeat the header: no link cards, no Families row, and the old test page is gone",
+  "expect": "no \"Report settings\" card, no \"Families\" heading, /test -> 404",
+  "pass": true,
+  "detail": "",
+  "ms": 56
  },
  {
   "id": "U10",
@@ -97,7 +107,7 @@
   "expect": "no postgres://, no PK… key ids, no AIza…, no full report address",
   "pass": true,
   "detail": "",
-  "ms": 1
+  "ms": 9
  },
  {
   "id": "U11",
@@ -117,7 +127,7 @@
   "expect": "\"No email has arrived from the authorised sender yet\"",
   "pass": true,
   "detail": "",
-  "ms": 697
+  "ms": 712
  },
  {
   "id": "U13",
@@ -127,7 +137,7 @@
   "expect": "within $1",
   "pass": true,
   "detail": "page $99010.59 vs Alpaca $99010.59",
-  "ms": 826
+  "ms": 759
  },
  {
   "id": "U14",
@@ -137,7 +147,7 @@
   "expect": "each position symbol appears in the Open positions table",
   "pass": true,
   "detail": "1 position(s): SNEX",
-  "ms": 267
+  "ms": 270
  },
  {
   "id": "U15",
@@ -147,7 +157,7 @@
   "expect": "Trades N / 20 target",
   "pass": true,
   "detail": "page 15 vs db 15",
-  "ms": 238
+  "ms": 240
  },
  {
   "id": "U16",
@@ -157,7 +167,7 @@
   "expect": "equal",
   "pass": true,
   "detail": "page 3 vs db 3",
-  "ms": 689
+  "ms": 730
  },
  {
   "id": "U17",
@@ -167,7 +177,7 @@
   "expect": "each main page < 6000 ms (cold start allowed)",
   "pass": true,
   "detail": "",
-  "ms": 5188
+  "ms": 4360
  },
  {
   "id": "U18",
@@ -177,7 +187,7 @@
   "expect": "/family redirects to family 1; family 5 shows 14 tabs with a current marker",
   "pass": true,
   "detail": "",
-  "ms": 503
+  "ms": 1109
  },
  {
   "id": "U19",
@@ -187,7 +197,7 @@
   "expect": "family 1 and family 14 show the same value",
   "pass": true,
   "detail": "$7,072.18 each",
-  "ms": 867
+  "ms": 950
  },
  {
   "id": "S01",
@@ -197,7 +207,7 @@
   "expect": "redirect with \"wrong admin code\"",
   "pass": true,
   "detail": "",
-  "ms": 288
+  "ms": 460
  },
  {
   "id": "S02",
@@ -207,7 +217,7 @@
   "expect": "all redirect with \"wrong admin code\"",
   "pass": true,
   "detail": "",
-  "ms": 1461
+  "ms": 1339
  },
  {
   "id": "S03",
@@ -217,7 +227,7 @@
   "expect": "\"not a valid email address\" for: no @, spaces, no dot",
   "pass": true,
   "detail": "",
-  "ms": 1125
+  "ms": 1081
  },
  {
   "id": "S04",
@@ -227,7 +237,7 @@
   "expect": "redirect ?done=1, stored value read back, then removed",
   "pass": true,
   "detail": "",
-  "ms": 1606
+  "ms": 1590
  },
  {
   "id": "S05",
@@ -247,7 +257,7 @@
   "expect": "GET -> 405/404 (not 5xx)",
   "pass": true,
   "detail": "GET -> 405",
-  "ms": 261
+  "ms": 268
  },
  {
   "id": "A01",
@@ -257,7 +267,7 @@
   "expect": "401",
   "pass": true,
   "detail": "status 401",
-  "ms": 290
+  "ms": 800
  },
  {
   "id": "A02",
@@ -267,7 +277,7 @@
   "expect": "401",
   "pass": true,
   "detail": "",
-  "ms": 1134
+  "ms": 1129
  },
  {
   "id": "A03",
@@ -277,7 +287,7 @@
   "expect": "/api/tick/1 and /api/tick/12 without secret -> 401",
   "pass": true,
   "detail": "",
-  "ms": 1113
+  "ms": 1120
  },
  {
   "id": "A04",
@@ -287,7 +297,7 @@
   "expect": "ok:true with steps listed (read-only when the market is closed)",
   "pass": true,
   "detail": "steps: market:ok 0_safety:ok config:ok 1_exits:ok 2_reconcile:ok 3_email:ok 4_report:ok 5_scan:skipped",
-  "ms": 2272
+  "ms": 1412
  },
  {
   "id": "L01",
@@ -297,7 +307,7 @@
   "expect": "shorting_enabled=false, multiplier=1",
   "pass": true,
   "detail": "PA31DT70U shorting_enabled=false multiplier=1",
-  "ms": 805
+  "ms": 799
  },
  {
   "id": "L02",
@@ -307,7 +317,7 @@
   "expect": "order rejected, nothing queued",
   "pass": true,
   "detail": "HTTP 403: account is not allowed to short",
-  "ms": 283
+  "ms": 279
  },
  {
   "id": "L03",
@@ -317,7 +327,7 @@
   "expect": "order rejected for buying power",
   "pass": true,
   "detail": "HTTP 403: insufficient buying power",
-  "ms": 816
+  "ms": 790
  },
  {
   "id": "L04",
@@ -327,7 +337,7 @@
   "expect": "PA31DT70U vs PA3HUWX92; pilot has 0 positions and 0 orders",
   "pass": true,
   "detail": "pilot equity $100000, 0 positions, 0 orders",
-  "ms": 1078
+  "ms": 1100
  },
  {
   "id": "L05",
@@ -337,7 +347,7 @@
   "expect": "a live (held or new) sell stop leg and sell limit leg per held symbol, stop 3-5% under entry, target 7-9% over",
   "pass": true,
   "detail": "1 position(s): SNEX stop 33.08 / target 37.21",
-  "ms": 586
+  "ms": 612
  },
  {
   "id": "E01",
@@ -347,7 +357,7 @@
   "expect": "doctype, dark background, one card per heading",
   "pass": true,
   "detail": "",
-  "ms": 1
+  "ms": 0
  },
  {
   "id": "E02",
@@ -367,7 +377,7 @@
   "expect": "valid HTML each time",
   "pass": true,
   "detail": "",
-  "ms": 3
+  "ms": 1
  },
  {
   "id": "E04",
@@ -377,17 +387,17 @@
   "expect": "latest real report <= 60 lines and <= 6 KB",
   "pass": true,
   "detail": "14 non-empty lines, 747 bytes",
-  "ms": 712
+  "ms": 719
  },
  {
   "id": "D01",
   "area": "Deployment",
   "kind": "positive",
-  "title": "Health endpoint answers and says which profile runs; it carries no secrets",
-  "expect": "{ok:true, profile:\"test\"}",
+  "title": "Health endpoint answers and names the deployed commit; it carries no secrets",
+  "expect": "{ok:true, commit}",
   "pass": true,
-  "detail": "commit 69bfc50208 vs repo HEAD 69bfc50208",
-  "ms": 429
+  "detail": "commit 0e7f002152 vs repo HEAD 0e7f002152",
+  "ms": 555
  },
  {
   "id": "D02",
@@ -397,7 +407,7 @@
   "expect": "GitHub API answers 200 without a token; home page 200 with no sign-in redirect",
   "pass": true,
   "detail": "juilymore/anchorline-pilot public, default branch main",
-  "ms": 971
+  "ms": 874
  },
  {
   "id": "D03",
@@ -406,8 +416,8 @@
   "title": "No secret value appears anywhere in the repository history",
   "expect": "none of the live key / password / token values found in any commit",
   "pass": true,
-  "detail": "36 commits, 8 secret values checked",
-  "ms": 1172
+  "detail": "41 commits, 9 secret values checked",
+  "ms": 1614
  },
  {
   "id": "D04",
@@ -417,7 +427,7 @@
   "expect": "all /_next/static JS bundles clean",
   "pass": true,
   "detail": "6 bundles scanned",
-  "ms": 384
+  "ms": 686
  },
  {
   "id": "D05",
@@ -437,7 +447,7 @@
   "expect": "vercel.json has 11 hourly jobs and the 14:35 job",
   "pass": true,
   "detail": "",
-  "ms": 1
+  "ms": 0
  },
  {
   "id": "D07",
@@ -447,7 +457,7 @@
   "expect": "two simultaneous run calls: both ok, at most one with real steps",
   "pass": true,
   "detail": "1 of 2 skipped by the lease; trades 15->15, reports 3->3",
-  "ms": 2959
+  "ms": 2548
  },
  {
   "id": "R01",
@@ -457,7 +467,7 @@
   "expect": "sum(status)=total; same symbols; 14 x family value ~ equity",
   "pass": true,
   "detail": "15 trades (open 1, closed 14)",
-  "ms": 3172
+  "ms": 2981
  },
  {
   "id": "R02",
@@ -467,7 +477,7 @@
   "expect": "subject \"Anchorline Pilot report YYYY-MM-DD\"; sections in the fixed order",
   "pass": true,
   "detail": "",
-  "ms": 244
+  "ms": 240
  },
  {
   "id": "I01",
@@ -477,7 +487,7 @@
   "expect": "CRLF, LF, Bcc: and unicode line separators rejected",
   "pass": true,
   "detail": "",
-  "ms": 1629
+  "ms": 1600
  },
  {
   "id": "I02",
@@ -487,6 +497,6 @@
   "expect": "/settings?err=<script>… not reflected raw",
   "pass": true,
   "detail": "",
-  "ms": 359
+  "ms": 400
  }
 ]

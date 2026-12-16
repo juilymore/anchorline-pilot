@@ -1,13 +1,13 @@
 # Anchorline test report
 
-Generated 2026-12-16 09:39 UTC. Site under test: https://anchorline-pilot-ten.vercel.app (test mode, Alpaca paper account PA31DT70U).
+Generated 2026-12-16 11:01 UTC. Site under test: https://anchorline-pilot-ten.vercel.app (test mode, Alpaca paper account PA31DT70U).
 
 ## Headline
 
 | Suite | Result |
 |---|---|
 | Rule, security, failure and model checks (npm run evals) | **100 / 103** passed, 0 Critical failures |
-| Site, security, account and spec checks on the live deployment (scripts/testplan.mts) | **49 / 49** passed |
+| Site, security, account and spec checks on the live deployment (scripts/testplan.mts) | **50 / 50** passed |
 | Live rule test on the test Alpaca account (npm run livetest) | 19 / 19 (run 10 and 11 Dec, market open) |
 | Real end-to-end run, real news, real orders | DTE bought from a real Benzinga story; later runs by cron bought HSBC, LTH, WDFC, LIFE, COHR |
 | Messy-dataset simulation (scripts/messy-sim.ts) | 14 news cases and 10 email cases: 0 mismatches |
@@ -153,7 +153,7 @@ Not passing in the last run: M02 (gemini 503: {   "error": {     "code": 503,   
 
 | ID | Type | Case | Expected | Result | Evidence |
 |---|---|---|---|---|---|
-| U01 | positive | Every main page loads (200) and has content | HTTP 200, body > 2 KB, no "Application error" | PASS | / 539ms, /karthik 590ms, /news 778ms, /email 628ms, /approach 698ms, /learning 431ms, /anand 557ms, /settings 537ms, /test 52ms |
+| U01 | positive | Every main page loads (200) and has content | HTTP 200, body > 2 KB, no "Application error" | PASS | / 1255ms, /karthik 867ms, /news 1130ms, /email 701ms, /approach 940ms, /learning 660ms, /anand 579ms, /settings 362ms |
 | U02 | positive | All 14 family pages load | HTTP 200 for /family/1 .. /family/14 | PASS |  |
 | U03 | negative | Unknown page returns 404, not a crash | /nope -> 404 | PASS |  |
 | U04 | edge | Family numbers out of range or not numbers never give a server error | /family/0, /family/15, /family/abc, /family/-1, /family/99999999999 -> not 5xx | PASS | 0:404 15:404 abc:404 -1:404 99999999999:404 1.5:404 |
@@ -161,12 +161,13 @@ Not passing in the last run: M02 (gemini 503: {   "error": {     "code": 503,   
 | U06 | negative | News filter with junk values does not crash | ?f=zzz, ?f=, ?f=%00, long value -> not 5xx | PASS |  |
 | U07 | security | Script injected in a query string is not reflected | /news?f=<script>alert(1)</script> response has no raw <script>alert | PASS |  |
 
-### Header: 2 / 2
+### Header: 3 / 3
 
 | ID | Type | Case | Expected | Result | Evidence |
 |---|---|---|---|---|---|
-| U08 | positive | Header shows 4 main links and a More menu with 5 links on every page | Dashboard, Karthik, News, Email + More (Approach, Learning, Anand, Test, Settings) | PASS |  |
-| U09 | positive | Test-mode banner and test account label are shown; the old "Pilot starts" banner is gone | Test mode + PA31DT70U present; no "Pilot starts 14 December" | PASS |  |
+| U08 | positive | Header shows the main links, Anand, Family and a More menu on every page | Dashboard, Karthik, News, Email, Anand, Family + More (Approach, Stocks, Learning, Settings) | PASS |  |
+| U09 | positive | No page mentions a test account or test mode; one plain "Paper account" label is shown | no "Test mode", no "Test account", no account number, no "Pilot starts" banner | PASS |  |
+| U20 | positive | The dashboard does not repeat the header: no link cards, no Families row, and the old test page is gone | no "Report settings" card, no "Families" heading, /test -> 404 | PASS |  |
 
 ### Privacy: 1 / 1
 
@@ -251,9 +252,9 @@ Not passing in the last run: M02 (gemini 503: {   "error": {     "code": 503,   
 
 | ID | Type | Case | Expected | Result | Evidence |
 |---|---|---|---|---|---|
-| D01 | positive | Health endpoint answers and says which profile runs; it carries no secrets | {ok:true, profile:"test"} | PASS | commit 69bfc50208 vs repo HEAD 69bfc50208 |
+| D01 | positive | Health endpoint answers and names the deployed commit; it carries no secrets | {ok:true, commit} | PASS | commit 0e7f002152 vs repo HEAD 0e7f002152 |
 | D02 | positive | The repository is public and the deployed site is reachable without a login | GitHub API answers 200 without a token; home page 200 with no sign-in redirect | PASS | juilymore/anchorline-pilot public, default branch main |
-| D03 | security | No secret value appears anywhere in the repository history | none of the live key / password / token values found in any commit | PASS | 36 commits, 8 secret values checked |
+| D03 | security | No secret value appears anywhere in the repository history | none of the live key / password / token values found in any commit | PASS | 41 commits, 9 secret values checked |
 | D04 | security | No secret value or key-shaped string is in the JavaScript sent to browsers | all /_next/static JS bundles clean | PASS | 6 bundles scanned |
 | D05 | positive | The home page explains how to use the site | "How to use this site" card present | PASS |  |
 
