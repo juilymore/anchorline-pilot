@@ -3,6 +3,9 @@
 process.env.PROFILE = 'test';
 process.env.REPORT_TO_OVERRIDE = process.env.SCRIPT_MAIL_TO || process.env.REPORT_CC?.split(',')[0] || 'no-mail@invalid.example'; // test runs never mail the assessors
 process.env.TEST_AUTHORISED_SENDER = process.env.TEST_AUTHORISED_SENDER || process.env.GMAIL_ADDRESS || '';
+// Never touch the live database: this rehearsal writes conditions, so it runs on the separate evals branch.
+if (!process.env.EVALS_DATABASE_URL) { console.error('Set EVALS_DATABASE_URL (a separate branch).'); process.exit(2); }
+process.env.TEST_DATABASE_URL = process.env.EVALS_DATABASE_URL;
 (async () => {
   const { realDeps } = await import('../lib/deps'); const { migrate, q } = await import('../lib/db'); const { marketState } = await import('../lib/market');
   const { loadConfig } = await import('../lib/config'); const { runInbox } = await import('../lib/inbox'); const { describeConditions } = await import('../lib/report');
@@ -11,7 +14,7 @@ process.env.TEST_AUTHORISED_SENDER = process.env.TEST_AUTHORISED_SENDER || proce
   await migrate(); const d = realDeps(); const acct: any = await d.alpaca.account(); console.log('Alpaca account equity', acct.equity);
   const m = await marketState(d); const before = await loadConfig(m.today); console.log('BEFORE:', describeConditions(before));
   // Safety: the stand-in sender is the mailbox's own address, so read ONLY the one test message, never the rest of the mailbox.
-  const realRead = d.readInbox; d.readInbox = async () => (await realRead()).filter(x => /^Anchorline instruction test/i.test(x.subject));
+  const realRead = d.readInbox; d.readInbox = async () => (await realRead()).filter(x => /^(Rubric change request|Anchorline instruction test)/i.test(x.subject));
   const res = await runInbox(d, m); if (res.read > 1) throw new Error('read more than the one test mail: ' + res.read); console.log('runInbox:', JSON.stringify(res));
   const rows = await q(`SELECT id, from_addr, subject, authorised, verdict, parsed, applied, replied FROM emails WHERE direction='in' ORDER BY id DESC LIMIT 3`);
   for (const r of rows) console.log('EMAIL', r.id, r.from_addr, '|', r.subject, '| authorised', r.authorised, r.verdict, '| replied', r.replied, '\n  parsed', JSON.stringify(r.parsed), '\n  applied', JSON.stringify(r.applied));

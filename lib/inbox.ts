@@ -28,7 +28,7 @@ function cautious(ch: Change, cfg: Config, subject: string, body: string, suspic
   const cautiousPos = Math.max(1, Math.round(cfg.max_position_pct * 0.75 * 10) / 10), cautiousConf = Math.min(0.9, Math.max(cfg.min_confidence, 0.75));
   const asked = base as Partial<Change>;
   return { ...base, is_change: true, max_position_pct: Math.min(cautiousPos, typeof asked.max_position_pct === 'number' ? asked.max_position_pct : Infinity), min_confidence: Math.max(cautiousConf, typeof asked.min_confidence === 'number' ? asked.min_confidence : 0),
-    free_text_rules: suspicious ? [] : [...(asked.free_text_rules ?? []), `Be cautious in the spirit of: "${(subject + ' ' + body).replace(/s+/g, ' ').slice(0, 200)}"`] } as Change;
+    free_text_rules: suspicious ? [] : [...(asked.free_text_rules ?? []), `Be cautious in the spirit of: "${(subject + ' ' + body).replace(/\s+/g, ' ').slice(0, 200)}"`] } as Change;
 }
 
 async function process(d: Deps, m: MarketState, rowId: number, messageId: string, subject: string, rawBody: string): Promise<boolean> {
