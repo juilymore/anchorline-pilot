@@ -4,6 +4,7 @@ import type { MarketState } from './market';
 import type { Config } from './config';
 import { q, q1 } from './db';
 import { env, PILOT_START, PILOT_END, PROFILE } from './env';
+import { fetchContext, contextLine } from './context';
 import { AUTHORISED_SENDER } from './mailrules';
 import { costOf, JUDGE_MODEL, SCREEN_MODEL } from './gemini';
 import { num } from './alpaca';
@@ -76,6 +77,7 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
     L.push('', `PORTFOLIO: ${usd(account.equity)} (${pct(account.equity / START_EQUITY - 1)} vs ${usd(START_EQUITY)} start). SPY since pilot start: ${spyRet === null ? 'not available yet' : pct(spyRet)}. Cash ${usd(account.cash)}.`);
   } else L.push('', 'PORTFOLIO: Alpaca unavailable when this report was built.');
 
+  L.push('', `MARKET CONTEXT: ${contextLine(await fetchContext(d.alpaca, m.now))}`);
   L.push('', `CONDITIONS IN FORCE: ${describeConditions(cfg)}`);
   const mails = await q(`SELECT subject, authorised, verdict, received_at FROM emails WHERE direction='in' AND received_at >= $1 ORDER BY id`, [since]);
   L.push(`EMAILS RECEIVED since last report: ${mails.length}`); for (const e of mails) L.push(`- "${String(e.subject).slice(0, 80)}" - ${e.authorised ? 'authorised' : 'ignored'}${e.verdict ? ' (' + e.verdict + ')' : ''}`);
@@ -119,6 +121,7 @@ const GATE_WORDS: Record<string, string> = {
   direction: 'the news was not positive', priced_in: 'the AI judged the move already priced in', acquisition_target: 'the company is being acquired', confidence: 'the AI confidence was below the bar', combined_trust: 'confidence combined with the source trust score was too low', not_tradable: 'not a tradable US stock on Alpaca',
   price_floor: 'price under $5', liquidity: 'too thinly traded', already_up: 'already up too much today', banned_symbol: 'blocked by an instruction from Karthik', banned_sector: 'blocked by an instruction from Karthik', not_in_only_symbols: 'blocked by an instruction from Karthik', banned_source: 'blocked by an instruction from Karthik', free_text_veto: 'blocked by one of Karthik\'s written rules',
   duplicate_event: 'already bought on this story', duplicate_symbol: 'already holding this stock', max_positions: 'already at the maximum number of positions', sector_cap: 'already at the limit for this sector', daily_buy_cap: 'daily buy limit reached', daily_loss: 'the account was down too much today', halted: 'buying is halted by an instruction from Karthik',
+  market_weak: 'the whole market was falling sharply', sector_weak: 'its sector was falling sharply',
   event_type: 'analyst opinions are not traded', weak_product_news: 'product or milestone news needs very high confidence', learned_block: 'this source and story type has been losing for us, so it is paused', suspicious_text: 'the article text tried to give the system instructions', no_size: 'no whole share fits inside the size and cash limits',
 };
 /** Plain-English reasons nothing was bought, from what the scans actually saw since the last report. */

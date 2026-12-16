@@ -1,4 +1,5 @@
 // Pure trading rules. No I/O, no model calls. Every rule in the brief that decides money lives here so evals can check boundaries.
+import { contextDecision, type CandCtx } from './context';
 import { createHash } from 'crypto';
 import type { Config } from './config';
 
@@ -120,9 +121,9 @@ export interface GateCtx {
 export interface GateCand {
   newsKey: string; source: string; publishedAt: Date | null; link: string; linkStatus: 'ok' | 'unverified' | 'dead';
   articleText: string; sourceTickers: string[]; judge: Judge; pairTrust: number; price: number; adv: number; tradable: boolean; assetClass?: string; exchange?: string;
-  dayChangePct: number; sector: string | null; freeTextVeto?: boolean; pairWins?: number; pairLosses?: number;
+  dayChangePct: number; sector: string | null; freeTextVeto?: boolean; pairWins?: number; pairLosses?: number; mkt?: CandCtx;
 }
-export type GateResult = { pass: true; qty: number; notional: number; trustUsed: number } | { pass: false; gate: string; reason: string };
+export type GateResult = { pass: true; qty: number; notional: number; trustUsed: number; ctxNote?: string } | { pass: false; gate: string; reason: string };
 
 const fail = (gate: string, reason: string): GateResult => ({ pass: false, gate, reason });
 
@@ -161,6 +162,8 @@ export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   if (!(c.price >= cfg.min_price)) return fail('price_floor', `price ${c.price} below $${cfg.min_price}`);
   if (!(c.adv >= cfg.min_adv_usd)) return fail('liquidity', `20-day avg dollar volume ${Math.round(c.adv)} below ${cfg.min_adv_usd}`);
   if (c.dayChangePct > cfg.skip_up_day_pct) return fail('already_up', `already up ${c.dayChangePct.toFixed(1)}% today`);
+  const cx = contextDecision(c.mkt, cfg);
+  if (cx.block) return fail(cx.block.gate, cx.block.reason);
   if (cfg.banned_symbols.includes(sym)) return fail('banned_symbol', 'symbol banned by a condition');
   if (cfg.only_symbols.length && !cfg.only_symbols.includes(sym)) return fail('not_in_only_symbols', 'symbol not in the allowed list');
   if (c.sector && cfg.banned_sectors.some(s => c.sector!.toUpperCase().includes(s))) return fail('banned_sector', `sector ${c.sector} banned by a condition`);
@@ -174,10 +177,10 @@ export function evaluateGates(ctx: GateCtx, c: GateCand): GateResult {
   if (c.sector && ctx.positions.filter(p => p.sector === c.sector).length >= cfg.max_per_sector) return fail('sector_cap', `already ${cfg.max_per_sector} positions in ${c.sector}`);
   if (ctx.buysToday >= cfg.max_new_buys_per_day) return fail('daily_buy_cap', 'daily new-buy limit reached');
   if (c.freeTextVeto) return fail('free_text_veto', 'blocked by a free-text rule from Karthik');
-  const sz = sizeOrder({ equity: ctx.equity, cash: ctx.cash, openBuyNotional: ctx.openBuyNotional, price: c.price, cfg, pairTrust: c.pairTrust });
+  const sz = sizeOrder({ equity: ctx.equity, cash: ctx.cash, openBuyNotional: ctx.openBuyNotional, price: c.price, cfg: cx.caution ? { ...cfg, max_position_pct: cfg.max_position_pct * 0.5 } : cfg, pairTrust: c.pairTrust });
   if (sz.qty < 1) return fail(sz.why === 'cash_floor' ? 'cash_floor' : 'size', `cannot size a whole-share order (${sz.why})`);
   if (!cashAllows(ctx.cash, ctx.openBuyNotional, sz.notional)) return fail('cash_negative', 'order would take cash below zero');
-  return { pass: true, qty: sz.qty, notional: sz.notional, trustUsed: c.pairTrust };
+  return { pass: true, qty: sz.qty, notional: sz.notional, trustUsed: c.pairTrust, ctxNote: cx.note || undefined };
 }
 
 /** Rank: verified links first, then confidence*trust. */

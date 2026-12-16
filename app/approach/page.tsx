@@ -15,6 +15,7 @@ const GATES: [string, string][] = [
   ['symbol_mismatch', "The ticker must match the source's own ticker/CIK mapping"],
   ['direction / priced_in / acquisition_target', 'Positive news, not already priced in, not an acquisition target'],
   ['confidence / combined_trust', 'Confidence 0.80 or more (raised from 0.65 on 15 Dec after weak catalysts lost money), and 0.7 x confidence + 0.3 x source trust at least 0.65 (backup model: 0.80 as well)'],
+  ['market_weak / sector_weak', 'No buy when SPY is down 1.5% or more today, or the stock\'s sector fund (XLK, XLF, XLV and so on) is down 2% or more. Position size is halved when SPY is down 0.75% or more, the sector 1% or more today, or the sector 2% or more over 3 days. Uses free Alpaca prices; missing data never blocks'],
   ['event_type / weak_product_news', 'Analyst upgrades and downgrades are never traded (an opinion, not a company event). Product and milestone news needs confidence 0.90'],
   ['not_tradable / price_floor / liquidity / already_up', 'US common stock tradable on Alpaca, price $5 or more, 20-day average dollar volume $20M or more, not already up 8% today'],
   ['banned and only lists', 'Symbol, sector and source conditions set by email'],

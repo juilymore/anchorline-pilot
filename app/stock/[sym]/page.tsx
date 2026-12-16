@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { Shell, Ico, Chart, usd, pct, cls, dt, day } from '@/lib/ui';
 import { q } from '@/lib/db';
 import { alpaca } from '@/lib/alpaca';
+import { fetchContext, candCtx, contextDecision } from '@/lib/context';
+import { DEFAULTS } from '@/lib/config';
 export const dynamic = 'force-dynamic';
 const num = (x: any) => (x === null || x === undefined || x === '' ? NaN : Number(x));
 const weekdays = (from: string, to: string) => { let n = 0; const d = new Date(from + 'T12:00:00Z'); const e = new Date(to + 'T12:00:00Z'); while (d <= e) { const w = d.getUTCDay(); if (w !== 0 && w !== 6) n++; d.setUTCDate(d.getUTCDate() + 1); } return n; };
@@ -57,6 +59,7 @@ export default async function Stock({ params }: { params: Promise<{ sym: string 
   let news: any[] = [];
   try { news = await q(`SELECT headline, source, link, published_at, screened, screen_reason FROM news_items WHERE $1 = ANY(tickers) ORDER BY published_at DESC NULLS LAST LIMIT 8`, [sym]); } catch { /* optional */ }
   const rows10 = bars.slice(-11);
+  const mctx = await fetchContext(alpaca, new Date()); const cc = candCtx(mctx, t0?.sector); const cd = contextDecision(cc, DEFAULTS); const pc = (x: number | null | undefined) => (x === null || x === undefined ? 'n/a' : pct(x));
 
   return (<Shell title={sym + (asset?.name ? ': ' + asset.name : '')}>
     <nav className="tabs" aria-label="Stocks">{symbols.map(s => <a key={s.symbol} href={'/stock/' + encodeURIComponent(s.symbol)} className={s.symbol.toUpperCase() === sym ? 'on' : ''} aria-current={s.symbol.toUpperCase() === sym ? 'page' : undefined}>{s.symbol}{s.open ? ' ●' : ''}</a>)}</nav>
@@ -82,6 +85,8 @@ export default async function Stock({ params }: { params: Promise<{ sym: string 
       <Stat label="Exchange" value={asset?.exchange ?? '-'} sub={asset ? (asset.tradable ? 'tradable on Alpaca' : 'not tradable') : ''} />
       <Stat label="Sector" value={t0?.sector ?? '-'} />
     </div>
+    <div className="card"><b>Market and sector right now.</b> <span className="mute">Good news in a falling market tends to fade, so a new buy is skipped when SPY is down 1.5% or more or the sector fund 2% or more, and halved on milder weakness.</span>
+      <div className="kv"><span>Whole market (SPY)</span><span className={cls(cc?.spyDay ?? 0)}>{pc(cc?.spyDay)} today</span><span>{cc?.etf ? 'Sector fund (' + cc.etf + ')' : 'Sector fund'}</span><span>{cc?.etf ? <span className={cls(cc.etfDay ?? 0)}>{pc(cc.etfDay)} today, {pc(cc.etf3d)} over 3 days</span> : 'no matching fund for this sector; only the market check applies'}</span><span>A new buy of this stock now would be</span><span className={cd.block ? 'bad' : cd.caution ? 'warn' : 'good'}>{cd.block ? 'skipped: ' + cd.block.reason : cd.caution ? 'halved in size' : 'allowed at normal size (market context is fine)'}</span></div></div>
     {trades.length ? <>
       <h2 className="h2i"><Ico n="news" />Why we bought it</h2>
       <div className="mlist">{trades.map(t => (<div key={t.id} className="card mrow"><Ico n="news" /><div>

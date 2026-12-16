@@ -9,6 +9,7 @@ import { trustFor } from './reconcile';
 import { cleanText, type NewsItem } from './news';
 import { sanitizeUntrusted, injectionSignals } from './sanitize';
 import { trackRecordText } from './learn';
+import { fetchContext, candCtx } from './context';
 import { num } from './alpaca';
 import { LIMITS, QuotaError } from './gemini';
 
@@ -185,6 +186,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
     equity: account.equity, cash: account.cash, openBuyNotional, dayChangePctAccount: account.last_equity > 0 ? ((account.equity - account.last_equity) / account.last_equity) * 100 : 0,
     positions: posSectors, buysToday, boughtNewsKeys: boughtKeys, inboxFreshHours: opts.parsePending ? null : opts.inboxFreshHours, degraded,
   };
+  const mctx = await fetchContext(d.alpaca, m.now); // market and sector strength, one fetch for the whole scan
   const spyPx = (await d.alpaca.latestPrice(['SPY']).catch(() => ({} as Record<string, number>)))['SPY'] ?? null;
 
   const cands: { cand: GateCand; judged: (typeof judged)[number]; score: number }[] = [];
@@ -202,7 +204,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
       const prev = hist[hist.length - 1]; dayChange = prev && price ? ((price - prev.c) / prev.c) * 100 : 0;
       sector = (await d.sectorFor(sym, item.cik)).sector;
     } catch (e) { if (!/404/.test(String((e as any)?.message ?? e))) await logError(`scan.market.${sym}`, e); /* 404 = not an Alpaca asset: simply not tradable, not a failure */ }
-    const cand: GateCand = { newsKey: p.c.key, source: item.source, publishedAt: item.publishedAt, link: item.link, linkStatus: p.link, articleText: p.text, sourceTickers: item.tickers, judge: { ...j, symbol: sym }, pairTrust: trust.pair, pairWins: trust.pw, pairLosses: trust.pl, price, adv, tradable, dayChangePct: dayChange, sector };
+    const cand: GateCand = { newsKey: p.c.key, source: item.source, publishedAt: item.publishedAt, link: item.link, linkStatus: p.link, articleText: p.text, sourceTickers: item.tickers, judge: { ...j, symbol: sym }, pairTrust: trust.pair, pairWins: trust.pw, pairLosses: trust.pl, mkt: candCtx(mctx, sector), price, adv, tradable, dayChangePct: dayChange, sector };
     cands.push({ cand, judged: { p, j }, score: rankScore(p.link, j.confidence, trust.pair) });
   }
   cands.sort((a, b) => b.score - a.score);
@@ -224,7 +226,7 @@ export async function runScan(d: Deps, m: MarketState, cfg: Config, opts: { inbo
       const prior = await d.alpaca.orderByClientId(cid);
       const order = prior ?? await d.alpaca.submitBracket(bracketPayload(j.symbol, g.qty, cand.price, cfg, cid));
       const lat = item.publishedAt ? Math.round((Date.now() - item.publishedAt.getTime()) / 1000) : null;
-      const tIns = await q1(`INSERT INTO trades(news_key,symbol,sector,source,event_type,qty,entry_price,client_order_id,order_id,status,confidence,trust_used,reason,link,headline,quote,published_at,dry) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,$11,$12,$13,$14,$15,$16,false) ON CONFLICT (client_order_id) DO NOTHING RETURNING id`, [cand.newsKey, j.symbol, cand.sector, item.source, j.event_type, g.qty, cand.price, cid, order.id, j.confidence, g.trustUsed, j.reason, item.link, item.headline, j.evidence_quote, item.publishedAt]);
+      const tIns = await q1(`INSERT INTO trades(news_key,symbol,sector,source,event_type,qty,entry_price,client_order_id,order_id,status,confidence,trust_used,reason,link,headline,quote,published_at,dry) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,$11,$12,$13,$14,$15,$16,false) ON CONFLICT (client_order_id) DO NOTHING RETURNING id`, [cand.newsKey, j.symbol, cand.sector, item.source, j.event_type, g.qty, cand.price, cid, order.id, j.confidence, g.trustUsed, j.reason + (g.ctxNote ? ` Market context: ${g.ctxNote}.` : ''), item.link, item.headline, j.evidence_quote, item.publishedAt]);
       if (tIns && lat !== null) await q('INSERT INTO latency(trade_id,seconds) VALUES($1,$2)', [tIns.id, lat]);
       await q(`INSERT INTO candidates(news_key,symbol,source,event_type,stage,status,reason,price_at,confidence,judge,day) VALUES($1,$2,$3,$4,'ordered','ordered',$5,$6,$7,$8,$9)`, [cand.newsKey, j.symbol, item.source, j.event_type, j.reason, cand.price, j.confidence, JSON.stringify(j), day]);
       res.ordered++; await bump(day, 'ordered');

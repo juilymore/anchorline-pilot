@@ -16,6 +16,11 @@ export interface Config {
   min_confidence: number;
   blocked_event_types: string[];     // story types never traded (opinion, not a company event)
   product_min_confidence: number;
+  ctx_block_spy_pct: number;          // skip buys when SPY is down at least this % today
+  ctx_block_sector_pct: number;       // skip buys when the stock's sector fund is down at least this % today
+  ctx_caution_spy_pct: number;        // halve the position when SPY is down at least this % today
+  ctx_caution_sector_pct: number;     // ... or its sector fund is down at least this % today
+  ctx_caution_sector3d_pct: number;   // ... or down at least this % over 3 days
   learn_min_trades: number;          // a source + story type with at least this many closed trades ...
   learn_min_winrate: number;         // ... and a win rate below this is paused (learned from our own results)    // product / milestone news needs this much confidence
   combined_threshold: number;     // 0.7*conf + 0.3*trust
@@ -41,7 +46,7 @@ export interface Config {
 export const DEFAULTS: Config = {
   max_position_pct: 8, position_cap_pct: 10, min_cash_pct: 5, max_hold_days: 3,
   max_new_buys_per_day: 11, max_open_positions: 11, max_per_sector: 3,
-  stop_loss_pct: 4, take_profit_pct: 8, min_confidence: 0.8, blocked_event_types: ['analyst'], product_min_confidence: 0.9, learn_min_trades: 3, learn_min_winrate: 0.4, combined_threshold: 0.65,
+  stop_loss_pct: 4, take_profit_pct: 8, min_confidence: 0.8, blocked_event_types: ['analyst'], product_min_confidence: 0.9, learn_min_trades: 3, learn_min_winrate: 0.4, ctx_block_spy_pct: 1.5, ctx_block_sector_pct: 2, ctx_caution_spy_pct: 0.75, ctx_caution_sector_pct: 1, ctx_caution_sector3d_pct: 2, combined_threshold: 0.65,
   min_price: 5, min_adv_usd: 20_000_000, skip_up_day_pct: 8, daily_loss_halt_pct: 3,
   first_minutes_block: 5, last_minutes_block: 15, news_max_age_h: 18, inbox_max_stale_h: 3,
   halt_buys: false, banned_symbols: [], only_symbols: [], banned_sectors: [], only_sectors: [],
