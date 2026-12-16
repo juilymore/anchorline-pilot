@@ -44,3 +44,17 @@ export function newTextOnly(body: string): string {
   }
   return out.join('\n').trim();
 }
+
+// ---- the short reply to Karthik: what changed, in plain words
+const LABELS: Record<string, string> = { max_position_pct: 'Position size', min_cash_pct: 'Minimum cash', max_hold_days: 'Maximum holding period (trading days)', max_new_buys_per_day: 'New buys per day', max_open_positions: 'Open positions', stop_loss_pct: 'Stop-loss', take_profit_pct: 'Take-profit', min_confidence: 'Minimum confidence', halt_buys: 'Buying halted', banned_symbols: 'Banned stocks', only_symbols: 'Only these stocks', banned_sectors: 'Banned sectors', only_sectors: 'Only these sectors', banned_sources: 'Banned news sources', only_sources: 'Only these news sources', expiry_date: 'Valid until' };
+const PCT = new Set(['max_position_pct', 'min_cash_pct', 'stop_loss_pct', 'take_profit_pct']);
+/** One applied change ("max_position_pct = 5", "banned_sectors = [HEALTHCARE]", ...) as a plain line. */
+export function plainRule(line: string, positionCap?: number): string {
+  const m = line.match(/^(\w+) = (.*)$/); if (!m) return line.charAt(0).toUpperCase() + line.slice(1);
+  const [, key, raw] = m; const label = LABELS[key] ?? key.replace(/_/g, ' '); const v = raw.replace(/^\[|\]$/g, '');
+  if (key === 'max_position_pct') return `${label}: ${v}% of the portfolio per stock${positionCap ? ` (never above ${positionCap}%)` : ''}`;
+  if (PCT.has(key)) return `${label}: ${v}%`;
+  if (key === 'halt_buys') return `${label}: ${v === 'true' ? 'yes, no new buys' : 'no, buying allowed again'}`;
+  if (/^(banned|only)_/.test(key)) return `${label}: ${v || 'none (list cleared)'}`;
+  return `${label}: ${v}`;
+}

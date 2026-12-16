@@ -1,4 +1,4 @@
-import { BUILT_BY } from './identity';
+import { BUILT_BY, SYSTEM_MAILBOX } from './identity';
 // Two profiles: "pilot" (the real submission account + prod DB) and "test" (end-to-end testing account + test DB branch).
 export type Profile = 'pilot' | 'test';
 
@@ -23,7 +23,7 @@ export function env() {
     reportToOverride: process.env.REPORT_TO_OVERRIDE || '',
     // Resend: the system mailbox. Sending and receiving both go through it when a key is set; Gmail stays as the fallback.
     resendKey: process.env.RESEND_API_KEY || '',
-    mailFrom: process.env.MAIL_FROM || 'system@anchorline.joules.co.in',
+    mailFrom: SYSTEM_MAILBOX,
     mailFromName: process.env.MAIL_FROM_NAME || `Anchorline Pilot by ${BUILT_BY}`,
     reportCc: (process.env.REPORT_CC || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x)),
   };

@@ -1,5 +1,4 @@
 // Evening report: numbers come from the database and Alpaca, written by code templates, never by the model.
-import { BUILT_BY_LINE } from './identity';
 import type { Deps } from './deps';
 import type { MarketState } from './market';
 import type { Config } from './config';
@@ -92,7 +91,6 @@ export async function buildReport(d: Deps, m: MarketState, cfg: Config, kind: 'd
   const cost = await modelCost(since);
   L.push('', 'COST:', ...cost.lines.map(x => '- ' + x), `- list-price equivalent total ${usd(cost.list)}; actually paid $0.00 (free tier)`);
   for (const x of cfg.extra_report_content) L.push('', `EXTRA (requested): ${x}`);
-  L.push('', BUILT_BY_LINE);
   if (kind === 'final') {
     const wins = closedAll.filter((t: any) => t.win).length;
     L.push('', `FINAL: ${closedAll.length} completed trades, ${wins} beat SPY, total P&L ${usd(totalPnl)}. Rejected-candidate pricing continues after 18 December until all are priced.`);

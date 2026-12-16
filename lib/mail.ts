@@ -7,13 +7,14 @@ import { q } from './db';
 import { authorisedSender, OWN_HEADER, newTextOnly, type InMail } from './mailrules';
 import { resendSend, readInboxResend, resendPing } from './resend';
 
-export function mailConfigured() { const e = env(); return !!e.resendKey || !!(e.gmailAddress && e.gmailPassword); }
+// The system mailbox lives on Resend only. There is no silent fallback to another account: without the key, mail fails loudly instead of leaving from somewhere else.
+export function mailConfigured() { return !!env().resendKey; }
 
 export interface Mailer { send(to: string, subject: string, text: string, opts?: { inReplyTo?: string }): Promise<string> }
 
 export const smtpMailer: Mailer = {
   async send(to, subject, text, opts) {
-    const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
+    const e = env(); if (!mailConfigured()) throw new Error('mail not configured: the Resend key is missing, so nothing was sent');
     if (e.resendKey) { // the system mailbox on Resend; everything we send is copied to REPORT_CC (the owner's own address)
       const cc = e.reportCc.filter(x => x !== to.toLowerCase()); const from = `${e.mailFromName} <${e.mailFrom}>`;
       let id: string; try { id = await resendSend({ from, to: [to], cc, subject, text, html: textToHtml(subject, text), headers: { 'X-Anchorline': '1', ...(opts?.inReplyTo ? { 'In-Reply-To': opts.inReplyTo, References: opts.inReplyTo } : {}) } }); }

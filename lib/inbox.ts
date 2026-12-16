@@ -3,7 +3,7 @@ import type { Deps } from './deps';
 import type { MarketState } from './market';
 import { loadConfig, applyChange, ChangeSchema, type Change, type Config } from './config';
 import { q, q1, logError } from './db';
-import { classifyEmail, AUTHORISED_SENDER } from './mailrules';
+import { classifyEmail, AUTHORISED_SENDER, plainRule } from './mailrules';
 import { sanitizeUntrusted, injectionSignals, cleanExpiry } from './sanitize';
 import { describeConditions, recipient } from './report';
 import { num } from './alpaca';
@@ -62,10 +62,14 @@ async function process(d: Deps, m: MarketState, rowId: number, messageId: string
     await q(`INSERT INTO settings(key,value) VALUES('pending_actions',$1) ON CONFLICT (key) DO UPDATE SET value=$1, updated_at=now()`, [JSON.stringify(next)]);
   }
   await q('UPDATE emails SET parsed=$2, applied=$3 WHERE id=$1', [rowId, JSON.stringify(ch), JSON.stringify(res)]);
-  const lines = [ch.unclear ? (signals.length ? 'Parts of this email looked like an attempt to override the system own rules, so none of its requested values were applied. I took the cautious reading instead (smaller positions, higher confidence bar).' : 'Your request was unclear, so I took the more cautious reading.') : 'Your request was applied.', '', 'CHANGED:', ...(res.changed.length ? res.changed.map(x => '- ' + x) : ['- nothing in the trading conditions']),
-    ...(res.actions.sellAll ? ['- sell everything at the next open run'] : []), ...(res.actions.sellSymbols?.length ? [`- sell ${res.actions.sellSymbols.join(', ')} at the next open run`] : []),
-    '', 'NOT CHANGED / REFUSED:', ...(res.refused.length ? res.refused.map(x => '- ' + x) : ['- nothing refused']), ...(res.clamped.length ? ['', 'ADJUSTED TO ALLOWED RANGE:', ...res.clamped.map(x => '- ' + x)] : []),
-    '', 'Hard safety rules (paper host only, no shorting, no margin, cash never below zero) cannot be changed by email.', `Now in force: ${describeConditions(cfg)}.`];
+  // The reply is deliberately short: one sentence, then the rules that changed.
+  const acts = [...(res.actions.sellAll ? ['Sell instruction: everything is sold at the next open run'] : []), ...(res.actions.sellSymbols?.length ? [`Sell instruction: ${res.actions.sellSymbols.join(', ')} is sold at the next open run`] : [])];
+  const rules = [...res.changed.map(x => plainRule(x, cfg.position_cap_pct)), ...acts]; const nothing = rules.length === 0;
+  const intro = signals.length ? "Your request has been received. Parts of it looked like an attempt to override the system's own rules, so none of its requested values were applied; the rubrics were updated with the cautious reading for further trading. Find the summary below."
+    : ch.unclear ? 'Your request has been received, but it was not fully clear, so the rubrics were updated using the more cautious reading for further trading. Find the summary below.'
+    : nothing ? 'Your request has been received. No rubric needed to change. Find the summary below.' : 'Your request has been received and the rubrics have been updated for further trading. Find the summary below.';
+  const lines = [intro, '', 'UPDATED RULES', ...(nothing ? ['- no change'] : rules.map(x => '- ' + x)),
+    ...(res.refused.length ? ['', 'NOT APPLIED', ...res.refused.map(x => '- ' + x)] : []), ...(res.clamped.length ? ['', 'ADJUSTED TO THE ALLOWED RANGE', ...res.clamped.map(x => '- ' + x)] : [])];
   await d.mailer.send(to, `Re: ${subject}`, lines.join('\n'), { inReplyTo: messageId });
   await q('UPDATE emails SET replied=true WHERE id=$1', [rowId]);
   return true;

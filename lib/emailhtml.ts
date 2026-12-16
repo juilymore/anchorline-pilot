@@ -1,5 +1,4 @@
 // Turns the plain-text report/reply into an HTML email in the same look as the website (dark, green accent, rounded cards).
-import { BUILT_BY_LINE } from './identity';
 // Inline styles and tables only, because mail clients ignore stylesheets. The plain text is still sent as the alternative part.
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const BG = '#050506', CARD = '#17181a', LINE = '#26272b', INK = '#f4f4f5', MUTE = '#8e9097', GOOD = '#33c27a', BAD = '#f0575b';
@@ -33,7 +32,7 @@ export function textToHtml(subject: string, text: string): string {
     <tr><td style="padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:30px;height:30px;border-radius:9px;background:${GOOD};text-align:center;color:#04130b;font-weight:700">&#9889;</td><td style="padding-left:10px;font-size:18px;font-weight:650;color:${INK}">Anchorline</td></tr></table></td></tr>
     <tr><td style="padding:0 0 12px"><div style="font-size:22px;font-weight:550;color:${INK}">${esc(title)}</div>${sub ? `<div style="font-size:13px;color:${MUTE};margin-top:4px">${esc(sub)}</div>` : ''}</td></tr>
     ${cardHtml}
-    <tr><td style="padding:14px 0 0;font-size:12px;color:${MUTE}">Paper money only. Not investment advice. Live site: <a href="https://anchorline-pilot-ten.vercel.app" style="color:${GOOD}">anchorline-pilot-ten.vercel.app</a><br>${esc(BUILT_BY_LINE)}</td></tr>
+    <tr><td style="padding:14px 0 0;font-size:12px;color:${MUTE}">Paper money only. Not investment advice. Live site: <a href="https://anchorline-pilot-ten.vercel.app" style="color:${GOOD}">anchorline-pilot-ten.vercel.app</a></td></tr>
   </table></td></tr></table></body></html>`;
 }
 

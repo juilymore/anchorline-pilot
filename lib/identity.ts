@@ -1,3 +1,5 @@
-// Who built this system. Shown on the site, in the page title and in every email, so this submission is easy to tell apart from others.
+// Used for ONE thing only: the sender name on outgoing email, so the mail from this system can be told apart. It appears nowhere else (not on the site, not in the email body).
 export const BUILT_BY = 'Juily More';
-export const BUILT_BY_LINE = `Built by ${BUILT_BY} for the MESA Term 2 end-term build.`;
+
+/** The ONE mailbox of this system: every email is sent from it and every instruction is read from it. Fixed in code on purpose, so a stray setting cannot move it. */
+export const SYSTEM_MAILBOX = 'system@anchorline.joules.co.in';

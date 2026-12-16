@@ -3,6 +3,7 @@
 import { createHash } from 'crypto';
 import { request, HttpError } from './http';
 import { env } from './env';
+import { SYSTEM_MAILBOX } from './identity';
 import { newTextOnly, type InMail } from './mailrules';
 import { cleanText } from './news';
 import { q } from './db';
@@ -35,7 +36,8 @@ export async function readInboxResend(days = 10): Promise<InMail[]> {
   const res = await request(`${API}/emails/receiving?limit=100`, { headers: auth(), timeoutMs: 20_000 });
   const body = await res.text(); if (!res.ok) throw new HttpError(res.status, body, `${API}/emails/receiving`);
   const list: any[] = JSON.parse(body)?.data ?? []; const since = Date.now() - days * 86400_000;
-  const recent = list.filter(m => m?.id && (!m.created_at || new Date(m.created_at).getTime() >= since));
+  const toSystem = (m: any) => !Array.isArray(m?.to) || m.to.some((t: any) => String(t).toLowerCase().includes(SYSTEM_MAILBOX)); // only mail addressed to the system mailbox
+  const recent = list.filter(m => m?.id && toSystem(m) && (!m.created_at || new Date(m.created_at).getTime() >= since));
   const ids = recent.map(m => String(m.message_id ?? 'resend:' + m.id)); const known = new Set<string>(ids.length ? (await q(`SELECT message_id FROM emails WHERE direction='in' AND message_id = ANY($1::text[])`, [ids])).map((r: any) => r.message_id) : []);
   const out: InMail[] = [];
   for (const m of recent) {

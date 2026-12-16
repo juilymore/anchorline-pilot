@@ -1,7 +1,5 @@
 # Anchorline Pilot
 
-**Built by Juily More** for the MESA Term 2 end-term build.
-
 A system that trades a $100,000 **Alpaca paper** account on US stock news, entirely on its own, **14-18 December 2026**. The model reads and judges; plain code decides and acts. The model never places orders. Not investment advice.
 
 Stack: Next.js (App Router, TypeScript), Neon Postgres, Gemini API, Vercel Hobby, GitHub Actions. No agent or chart libraries; the pipeline is hand-written.
