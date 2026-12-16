@@ -27,16 +27,18 @@ export function SenderCard({ lastRead, to }: { lastRead: string | null; to: stri
 
 const Chip = ({ ok, children }: { ok?: boolean | null; children: any }) => <span className={'chip' + (ok === true ? ' good' : ok === false ? ' bad' : '')}>{children}</span>;
 
-export function ReceivedTable({ rows }: { rows: any[] }) {
-  if (!rows.length) return (<div className="card empty"><Ico n="mail" /><div><b>No email has arrived from the authorised sender yet.</b><p className="mute">So nothing has been parsed, no conditions have been changed by email, and no reply has been needed. The mailbox is checked on every run; the moment a message from {AUTHORISED_SENDER} arrives it appears here with its time, whether it authenticated, what was parsed, what changed or was refused, and the reply.</p></div></div>);
-  return (<div className="mlist">{rows.map(r => { const a = authLine(r); const ap = r.applied ?? {}; const changed: string[] = ap.question ? [] : (ap.changed ?? []); const refused: string[] = [...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)];
+export function ReceivedTable({ rows: all }: { rows: any[] }) {
+  const rows = all.filter(r => r.authorised); const other = all.filter(r => !r.authorised);
+  const ignored = other.length ? (<><h3>Other mail that reached the system mailbox and was ignored ({other.length})</h3><div className="mlist">{other.slice(0, 10).map(r => (<div key={r.id} className="card mrow"><Ico n="mail" /><div><div className="top"><span className="subj">{String(r.subject).slice(0, 100)}</span><span className="chips"><Chip ok={false}>Ignored</Chip></span></div><div className="mute">{dt(r.received_at)} &middot; from {maskAddr(r.from_addr)}</div><div className="kv"><span>Why</span><span>{r.verdict ?? 'not the authorised sender'}</span><span>Effect</span><span>none: no rule was changed and no reply was sent</span></div></div></div>))}</div></>) : null;
+  if (!rows.length) return (<><div className="card empty"><Ico n="mail" /><div><b>No email has arrived from the authorised sender yet.</b><p className="mute">So nothing has been parsed, no conditions have been changed by email, and no reply has been needed. The mailbox is checked on every run; the moment a message from {AUTHORISED_SENDER} arrives it appears here with its time, whether it authenticated, what was parsed, what changed or was refused, and the reply.</p></div></div>{ignored}</>);
+  return (<><div className="mlist">{rows.map(r => { const a = authLine(r); const ap = r.applied ?? {}; const changed: string[] = ap.question ? [] : (ap.changed ?? []); const refused: string[] = [...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)];
     return (<div key={r.id} className="card mrow"><Ico n="mail" /><div>
       <div className="top"><span className="subj">{String(r.subject).slice(0, 100)}</span><span className="chips"><Chip ok={a.ok}>{a.ok ? 'Authenticated' : 'Not authenticated'}</Chip><Chip ok={r.replied ? true : null}>{r.replied ? 'Reply sent' : r.authorised ? 'Reply pending' : 'No reply'}</Chip></span></div>
-      <div className="mute">{dt(r.received_at)} &middot; from {r.from_addr}</div>
+      <div className="mute">{dt(r.received_at)} &middot; from {maskAddr(r.from_addr)}</div>
       <div className="kv"><span>Authentication</span><span className={a.ok ? 'good' : 'bad'}>{a.text}</span>
         <span>Parsed</span><span>{parsedLine(r.parsed)}</span>
         <span>Changed</span><span>{ap.question ? 'nothing (question)' : changed.length ? changed.map((x, i) => <div key={i}>{x}</div>) : r.authorised ? 'nothing' : '-'}</span>
-        <span>Refused / adjusted</span><span>{refused.length ? refused.map((x, i) => <div key={i} className="bad">{x}</div>) : '-'}</span></div></div></div>); })}</div>);
+        <span>Refused / adjusted</span><span>{refused.length ? refused.map((x, i) => <div key={i} className="bad">{x}</div>) : '-'}</span></div></div></div>); })}</div>{ignored}</>);
 }
 
 export function SentTable({ rows }: { rows: any[] }) {
