@@ -79,7 +79,7 @@ export async function runInbox(d: Deps, m: MarketState): Promise<InboxResult> {
     const known = await q1('SELECT id FROM emails WHERE message_id=$1', [mail.messageId]); if (known) continue;
     const v = classifyEmail(mail, own);
     if (v.kind === 'ignored') { await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,verdict) VALUES($1,'in',$2,$3,false,$4) ON CONFLICT DO NOTHING`, [mail.messageId, mail.fromAddr, mail.subject, v.reason]); res.ignored++; continue; }
-    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,verdict) VALUES($1,'in',$2,$3,true,'authorised') ON CONFLICT DO NOTHING`, [mail.messageId, mail.fromAddr, mail.subject]);
+    await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,verdict,body) VALUES($1,'in',$2,$3,true,'authorised',$4) ON CONFLICT DO NOTHING`, [mail.messageId, mail.fromAddr, mail.subject, String(mail.text ?? '').slice(0, 6000)]);
     res.authorised++;
     await q(`UPDATE emails SET verdict='authorised' WHERE message_id=$1`, [mail.messageId]);
     BODIES.set(mail.messageId, mail.text);
@@ -92,9 +92,21 @@ export async function runInbox(d: Deps, m: MarketState): Promise<InboxResult> {
     if (!body && !mails.find(x => x.messageId === r.message_id)) { res.parsePending++; continue; }
     try { if (await process(d, m, r.id, r.message_id, r.subject ?? '', body)) res.applied++; else res.parsePending++; } catch (e) { await logError('email.process', e); res.parsePending++; }
   }
+  // A copy of every handled instruction email goes to the owner, once; a failed copy is retried on the next run and never blocks anything else.
+  if (d.forwardTo) {
+    const fw = await q(`SELECT id, from_addr, subject, received_at, body, applied, replied FROM emails WHERE direction='in' AND authorised AND parsed IS NOT NULL AND coalesce(forwarded,false)=false ORDER BY id LIMIT 5`);
+    for (const r of fw) { try { await d.mailer.send(d.forwardTo, 'Fwd: ' + sanitizeUntrusted(r.subject ?? '', 200).replace(/\s+/g, ' '), forwardText(r)); await q('UPDATE emails SET forwarded=true WHERE id=$1', [r.id]); } catch (e) { await logError('email.forward', e); } }
+  }
   return res;
 }
 const BODIES = new Map<string, string>();
+
+/** The owner's copy: what arrived, what the system did with it, and the original words. */
+export function forwardText(r: any): string {
+  const ap = r.applied ?? {}; const changed: string[] = ap.changed ?? []; const refused: string[] = [...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)];
+  const did = ap.question ? ['- It was a question: answered, nothing changed.'] : [changed.length ? '- Changed: ' + changed.join('; ') : '- Nothing in the trading conditions was changed.', refused.length ? '- Refused or adjusted: ' + refused.join('; ') : '- Nothing refused.', ap.actions && (ap.actions.sellAll || ap.actions.sellSymbols?.length) ? '- Sell instruction queued for the next open run.' : ''].filter(Boolean);
+  return ['Forwarded copy of an instruction email received at the system mailbox.', 'From: ' + r.from_addr, 'Received: ' + (r.received_at ? new Date(r.received_at).toISOString().slice(0, 16).replace('T', ' ') + 'Z' : 'n/a'), 'Subject: ' + sanitizeUntrusted(r.subject ?? '', 200).replace(/\s+/g, ' '), '', 'WHAT THE SYSTEM DID:', ...did, '- Reply to the sender: ' + (r.replied ? 'sent.' : 'not sent.'), '', 'ORIGINAL MESSAGE:', sanitizeUntrusted(r.body ?? '', 6000) || '(empty)'].join('\n');
+}
 
 export async function unparsedAuthorisedCount(): Promise<number> {
   try { return (await q1(`SELECT count(*)::int n FROM emails WHERE direction='in' AND authorised AND parsed IS NULL`))?.n ?? 0; } catch { return 0; }

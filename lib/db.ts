@@ -28,6 +28,7 @@ export async function q1(text: string, params: any[] = []): Promise<Row | null> 
 }
 
 export const SCHEMA: string[] = [
+  `ALTER TABLE emails ADD COLUMN IF NOT EXISTS forwarded boolean DEFAULT false`,
   `ALTER TABLE reports ADD COLUMN IF NOT EXISTS state text DEFAULT 'sent'`,
   `CREATE UNIQUE INDEX IF NOT EXISTS reports_day_kind ON reports(day, kind)`,
   `CREATE TABLE IF NOT EXISTS premarket_queue (id serial PRIMARY KEY, news_key text UNIQUE NOT NULL, news_id int, item jsonb NOT NULL, text text, link text, judge jsonb NOT NULL, day date, used boolean DEFAULT false, created_at timestamptz DEFAULT now())`,

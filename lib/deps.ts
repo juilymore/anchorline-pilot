@@ -18,6 +18,7 @@ export interface Deps {
   sectorFor: (symbol: string, cik?: string) => Promise<{ sic: string | null; sector: string | null }>;
   model: { screen: typeof screenHeadlines; judge: typeof judgeItems; veto: typeof vetoCheck; parseEmail: typeof parseEmailChange; callsToday: typeof callsToday; JUDGE_MODEL: string; SCREEN_MODEL: string };
   dryRun: boolean;
+  forwardTo: string | null; // every handled instruction email is copied here once (the owner's own address); null = off
   window: { start: string; end: string; final: string };
   profile: string;
   sleep: (ms: number) => Promise<void>;
@@ -30,7 +31,7 @@ export function realDeps(): Deps {
     now: () => new Date(), alpaca, mailer: smtpMailer, readInbox: () => readInbox(), inboxPing, sources: SOURCES, checkLink, fetchExtra: fetchExtraDocument,
     sectorFor: async (symbol, cik) => { const c = cik ?? (await cikForTicker(symbol)); if (!c) return { sic: null, sector: null }; return sectorForCik(c); },
     model: { screen: screenHeadlines, judge: judgeItems, veto: vetoCheck, parseEmail: parseEmailChange, callsToday, JUDGE_MODEL, SCREEN_MODEL },
-    dryRun: env().dryRun, window: WINDOW, profile: PROFILE, sleep: (ms) => new Promise(r => setTimeout(r, ms)),
+    dryRun: env().dryRun, forwardTo: env().reportCc[0] ?? null, window: WINDOW, profile: PROFILE, sleep: (ms) => new Promise(r => setTimeout(r, ms)),
     deadlineMs: started + 240_000,
   };
 }

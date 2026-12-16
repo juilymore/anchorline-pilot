@@ -13,7 +13,7 @@ function parsedLine(p: any): string {
 export function authLine(r: any): { ok: boolean; text: string } {
   return r.authorised ? { ok: true, text: `Yes: From is exactly ${AUTHORISED_SENDER}, no SPF/DKIM/DMARC failure, not a group relay or echo` } : { ok: false, text: `No: ${maskText(r.verdict ?? 'rejected')}` };
 }
-const kindOf = (subject: string) => (/^\[SAMPLE\]/i.test(subject) ? 'sample report' : /^re:/i.test(subject) ? 'reply to an email' : /report/i.test(subject) ? 'daily report' : 'other');
+const kindOf = (subject: string) => (/^\[SAMPLE\]/i.test(subject) ? 'sample report' : /^fwd:/i.test(subject) ? 'copy of an instruction to the owner' : /^re:/i.test(subject) ? 'reply to an email' : /report/i.test(subject) ? 'daily report' : 'other');
 
 export function SenderCard({ lastRead, to }: { lastRead: string | null; to: string }) {
   return (<div className="card glow"><Ico n="mail" /><div className="mute"><span className="live" />Authorised sender: the only address that can change conditions</div>

@@ -39,5 +39,5 @@ export function goodBars(price: number, volume = 1_000_000) {
 
 export function makeDeps(base: Deps, over: Partial<Deps> & { fa: FakeAlpaca; fm?: FakeMailer }): Deps {
   const fa = over.fa;
-  return { ...base, alpaca: fa as any, mailer: (over.fm ?? new FakeMailer()) as any, now: () => new Date(fa.nowIso), sleep: async () => {}, deadlineMs: Date.now() + 240_000, dryRun: false, ...over } as Deps;
+  return { ...base, alpaca: fa as any, mailer: (over.fm ?? new FakeMailer()) as any, now: () => new Date(fa.nowIso), sleep: async () => {}, deadlineMs: Date.now() + 240_000, dryRun: false, forwardTo: null, ...over } as Deps;
 }
