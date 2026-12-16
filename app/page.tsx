@@ -22,16 +22,5 @@ export default async function Home() {
     <h2>Open positions</h2>
     <div className="card scroll"><table><thead><tr><th>Symbol</th><th>Qty</th><th>Entry</th><th>Entered</th><th>Status</th><th>Why</th></tr></thead><tbody>
       {open.length ? open.map(t => <tr key={t.id}><td><b><a href={`/stock/${t.symbol}`}>{t.symbol}</a></b><div className="mute">{t.source}</div></td><td>{t.qty}</td><td>{usd(n(t.entry_price))}</td><td>{day(t.entry_day)}</td><td>{t.status}</td><td>{t.reason}</td></tr>) : <tr><td colSpan={6} className="mute">No open positions.</td></tr>}</tbody></table></div>
-    <div className="grid" style={{ marginTop: 14 }}>
-      <a className="card" href="/karthik"><Ico n="eye" /><br /><b>Karthik</b><br /><span className="mute">Every trade, curve, conditions, run health, cost</span></a>
-      <a className="card" href="/learning"><Ico n="brain" /><br /><b>Learning</b><br /><span className="mute">Source trust, rejected ledger, calibration, funnel</span></a>
-      <a className="card" href="/news"><Ico n="news" /><br /><b>News</b><br /><span className="mute">Every article read, screened and judged, with scores</span></a>
-      <a className="card" href="/email"><Ico n="mail" /><br /><b>Email log</b><br /><span className="mute">Instructions received, changes made, reports and replies sent</span></a>
-      <a className="card" href="/approach"><Ico n="rules" /><br /><b>Approach</b><br /><span className="mute">The rules, gates and values in force</span></a>
-      <a className="card" href="/anand"><Ico n="user" /><br /><b>Anand</b><br /><span className="mute">Plain summary: return, vs SPY, win rate</span></a>
-      <a className="card" href="/settings"><Ico n="mail" /><br /><b>Report settings</b><br /><span className="mute">Change where reports are sent</span></a>
-    </div>
-    <h2>Families</h2>
-    <p>{Array.from({ length: 14 }, (_, i) => <a key={i} className="pill" href={`/family/${i + 1}`}>Family {i + 1}</a>)}</p>
   </Shell>);
 }

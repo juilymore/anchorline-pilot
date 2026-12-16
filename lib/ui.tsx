@@ -1,5 +1,4 @@
 import React from 'react';
-import { PILOT_START, PROFILE } from './env';
 import { topNumbers } from './dash';
 
 // Dark dashboard theme: lavender + lime accents on near-black cards, icon rail on the left.
@@ -108,7 +107,6 @@ export const Ico = ({ n }: { n: string }) => <span className="ico"><Icon n={n} /
 
 export async function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   const tn = await topNumbers();
-  const test = PROFILE === 'test'; const started = test || new Date().toISOString().slice(0, 10) >= PILOT_START;
   return (<>
     <style dangerouslySetInnerHTML={{ __html: css }} />
     <div className="stickytop">
@@ -124,16 +122,14 @@ export async function Shell({ title, children }: { title: string; children: Reac
     <header className="bar">
       <a className="brand" href="/"><i><Icon n="bolt" /></i>Anchorline</a>
       <input id="navt" className="navt" type="checkbox" aria-label="menu" /><label htmlFor="navt" className="burger" aria-label="Open menu"><Icon n="menu" /></label>
-      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/anand"><Icon n="user" />Anand</a><a href="/family"><Icon n="home" />Family</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/stock"><Icon n="trend" />Stocks</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/test"><Icon n="bolt" />Test</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
-      <span className="acct"><span className="live" />{test ? <>Test account <b>PA31DT70U</b></> : <>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</>}</span>
+      <nav aria-label="main"><a href="/"><Icon n="home" />Dashboard</a><a href="/karthik"><Icon n="eye" />Karthik</a><a href="/news"><Icon n="news" />News</a><a href="/email"><Icon n="mail" />Email</a><a href="/anand"><Icon n="user" />Anand</a><a href="/family"><Icon n="home" />Family</a><details className="more"><summary>More<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary><div className="menu"><a href="/approach"><Icon n="rules" />Approach</a><a href="/stock"><Icon n="trend" />Stocks</a><a href="/learning"><Icon n="brain" />Learning</a><a href="/settings"><Icon n="gear" />Settings</a></div></details></nav>
+      <span className="acct"><span className="live" /><>Paper account <b>$100,000</b> &middot; 14-18 Dec 2026</></span>
     </header>
     </div>
     <main>
       <h1>{title}</h1>
-      {test && <div className="banner"><b>Test mode.</b> Everything on this site is the real system running on the separate test Alpaca paper account (PA31DT70U): real news, real Gemini judging, real rules and real paper orders, on any open market day. Paper money only. Not investment advice.</div>}
-      {!started && <div className="banner"><b>Pilot starts 14 December 2026.</b> Until then this page shows no trades: only live-pilot records are shown. Paper money only. Not investment advice.</div>}
       {children}
-      <p className="foot">{test ? 'Anchorline Pilot, test mode: the real system on a separate $100,000 Alpaca paper account. Not investment advice.' : 'Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice.'}</p>
+      <p className="foot">Anchorline Pilot: a $100,000 Alpaca paper account trading US stock news, 14-18 December 2026. Not investment advice.</p>
     </main>
   </>);
 }
