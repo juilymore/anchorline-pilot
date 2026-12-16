@@ -1,6 +1,6 @@
 import { AUTHORISED_SENDER } from './mailrules';
 import { dt, Ico } from './ui';
-import { maskAddr } from './dash';
+import { maskAddr, maskText } from './dash';
 import { plainErrors } from './report';
 
 const FIELD: Record<string, string> = { max_position_pct: 'position size %', min_cash_pct: 'cash floor %', max_hold_days: 'max hold days', max_new_buys_per_day: 'buys per day', max_open_positions: 'open positions', stop_loss_pct: 'stop loss %', take_profit_pct: 'take profit %', min_confidence: 'min confidence', halt_buys: 'halt buys', sell_all: 'sell all', sell_symbols: 'sell symbols', banned_symbols: 'banned symbols', only_symbols: 'only symbols', banned_sectors: 'banned sectors', only_sectors: 'only sectors', banned_sources: 'banned sources', only_sources: 'only sources', free_text_rules: 'free-text rule', extra_report_content: 'extra report content', expiry_date: 'expires' };
@@ -11,7 +11,7 @@ function parsedLine(p: any): string {
   return fields.length ? `${kind}: ${fields.join('; ')}` : kind;
 }
 export function authLine(r: any): { ok: boolean; text: string } {
-  return r.authorised ? { ok: true, text: `Yes: From is exactly ${AUTHORISED_SENDER}, no SPF/DKIM/DMARC failure, not a group relay or echo` } : { ok: false, text: `No: ${r.verdict ?? 'rejected'}` };
+  return r.authorised ? { ok: true, text: `Yes: From is exactly ${AUTHORISED_SENDER}, no SPF/DKIM/DMARC failure, not a group relay or echo` } : { ok: false, text: `No: ${maskText(r.verdict ?? 'rejected')}` };
 }
 const kindOf = (subject: string) => (/^\[SAMPLE\]/i.test(subject) ? 'sample report' : /^re:/i.test(subject) ? 'reply to an email' : /report/i.test(subject) ? 'daily report' : 'other');
 
@@ -29,7 +29,7 @@ const Chip = ({ ok, children }: { ok?: boolean | null; children: any }) => <span
 
 export function ReceivedTable({ rows: all }: { rows: any[] }) {
   const rows = all.filter(r => r.authorised); const other = all.filter(r => !r.authorised);
-  const ignored = other.length ? (<><h3>Other mail that reached the system mailbox and was ignored ({other.length})</h3><div className="mlist">{other.slice(0, 10).map(r => (<div key={r.id} className="card mrow"><Ico n="mail" /><div><div className="top"><span className="subj">{String(r.subject).slice(0, 100)}</span><span className="chips"><Chip ok={false}>Ignored</Chip></span></div><div className="mute">{dt(r.received_at)} &middot; from {maskAddr(r.from_addr)}</div><div className="kv"><span>Why</span><span>{r.verdict ?? 'not the authorised sender'}</span><span>Effect</span><span>none: no rule was changed and no reply was sent</span></div></div></div>))}</div></>) : null;
+  const ignored = other.length ? (<><h3>Other mail that reached the system mailbox and was ignored ({other.length})</h3><div className="mlist">{other.slice(0, 10).map(r => (<div key={r.id} className="card mrow"><Ico n="mail" /><div><div className="top"><span className="subj">{String(r.subject).slice(0, 100)}</span><span className="chips"><Chip ok={false}>Ignored</Chip></span></div><div className="mute">{dt(r.received_at)} &middot; from {maskAddr(r.from_addr)}</div><div className="kv"><span>Why</span><span>{maskText(r.verdict ?? 'not the authorised sender')}</span><span>Effect</span><span>none: no rule was changed and no reply was sent</span></div></div></div>))}</div></>) : null;
   if (!rows.length) return (<><div className="card empty"><Ico n="mail" /><div><b>No email has arrived from the authorised sender yet.</b><p className="mute">So nothing has been parsed, no conditions have been changed by email, and no reply has been needed. The mailbox is checked on every run; the moment a message from {AUTHORISED_SENDER} arrives it appears here with its time, whether it authenticated, what was parsed, what changed or was refused, and the reply.</p></div></div>{ignored}</>);
   return (<><div className="mlist">{rows.map(r => { const a = authLine(r); const ap = r.applied ?? {}; const changed: string[] = ap.question ? [] : (ap.changed ?? []); const refused: string[] = [...(ap.refused ?? []), ...(ap.clamped ?? []).map((x: string) => 'adjusted: ' + x)];
     return (<div key={r.id} className="card mrow"><Ico n="mail" /><div>

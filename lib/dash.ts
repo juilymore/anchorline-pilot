@@ -83,6 +83,8 @@ export async function reportTo(): Promise<string> {
 
 // ---------- email evidence ----------
 const PUBLIC_ADDR = /^(squad_1@pg27\.mesaschool\.co|system@anchorline\.joules\.co\.in)$/i;
+/** Mask every non-public address inside free text (a stored reason such as "From is x@y, not squad_1"). */
+export const maskText = (t: string | null | undefined) => String(t ?? '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, a => (PUBLIC_ADDR.test(a) ? a : a.replace(/^(.).*(@.*)$/, '$1***$2')));
 export const maskAddr = (a: string | null | undefined) => (!a ? '-' : String(a).split(',').map(x => x.trim()).filter(Boolean).map(x => (PUBLIC_ADDR.test(x) ? x : x.replace(/^(.).*(@.*)$/, '$1***$2'))).join(', '));
 export async function emailEvidence(limit = 100) {
   const received = await q(`SELECT id, message_id, from_addr, subject, received_at, authorised, verdict, parsed, applied, replied FROM emails WHERE direction='in' ORDER BY received_at DESC LIMIT ${limit}`);
