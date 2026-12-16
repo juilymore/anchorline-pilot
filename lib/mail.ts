@@ -5,14 +5,21 @@ import { env } from './env';
 import { textToHtml } from './emailhtml';
 import { q } from './db';
 import { authorisedSender, OWN_HEADER, newTextOnly, type InMail } from './mailrules';
+import { resendSend, readInboxResend, resendPing } from './resend';
 
-export function mailConfigured() { const e = env(); return !!(e.gmailAddress && e.gmailPassword); }
+export function mailConfigured() { const e = env(); return !!e.resendKey || !!(e.gmailAddress && e.gmailPassword); }
 
 export interface Mailer { send(to: string, subject: string, text: string, opts?: { inReplyTo?: string }): Promise<string> }
 
 export const smtpMailer: Mailer = {
   async send(to, subject, text, opts) {
     const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
+    if (e.resendKey) { // the system mailbox on Resend; everything we send is copied to REPORT_CC (the owner's own address)
+      const cc = e.reportCc.filter(x => x !== to.toLowerCase()); const from = `${e.mailFromName} <${e.mailFrom}>`;
+      let id: string; try { id = await resendSend({ from, to: [to], cc, subject, text, html: textToHtml(subject, text), headers: { 'X-Anchorline': '1', ...(opts?.inReplyTo ? { 'In-Reply-To': opts.inReplyTo, References: opts.inReplyTo } : {}) } }); }
+      catch (err) { try { await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,to_addr,body,result,error) VALUES($1,'out',$2,$3,false,$4,$5,'failed',$6)`, ['failed-' + Date.now(), e.mailFrom, subject, [to, ...cc].join(', '), text.slice(0, 6000), String((err as Error).message).slice(0, 300)]); } catch {} throw err; }
+      const mid = 'resend:' + id; await q(`INSERT INTO emails(message_id,direction,from_addr,subject,authorised,to_addr,body,result) VALUES($1,'out',$2,$3,false,$4,$5,'sent') ON CONFLICT (message_id) DO UPDATE SET to_addr=$4, body=$5, result='sent'`, [mid, e.mailFrom, subject, [to, ...cc].join(', '), text.slice(0, 6000)]); return mid;
+    }
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 25_000 });
     const hdr = { from: `Anchorline Pilot <${e.gmailAddress}>`, to, subject, text, html: textToHtml(subject, text), headers: { 'X-Anchorline': '1' }, ...(opts?.inReplyTo ? { inReplyTo: opts.inReplyTo, references: opts.inReplyTo } : {}) };
     let info: any;
@@ -27,6 +34,7 @@ export const smtpMailer: Mailer = {
 /** Fetch only mail FROM the authorised sender (inbox + spam) plus our own tagged reports; nothing else is read. */
 export async function readInbox(days = 10): Promise<InMail[]> {
   const e = env(); if (!mailConfigured()) throw new Error('mail not configured');
+  if (e.resendKey) return readInboxResend(days);
   const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 });
   const out: InMail[] = []; const seen = new Set<string>();
   await c.connect();
@@ -55,6 +63,6 @@ export async function readInbox(days = 10): Promise<InMail[]> {
 
 /** Proves the mailbox can be read (used for the 3-hour freshness rule). */
 export async function inboxPing(): Promise<void> {
-  const e = env(); const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 });
+  const e = env(); if (e.resendKey) return resendPing(); const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: e.gmailAddress, pass: e.gmailPassword }, logger: false, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 });
   await c.connect(); try { const l = await c.getMailboxLock('INBOX', { readOnly: true }); l.release(); } finally { await c.logout().catch(() => {}); }
 }

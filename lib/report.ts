@@ -18,7 +18,7 @@ export async function recipient(today: string): Promise<string> {
   const e = env();
   try { const s = await q1(`SELECT value FROM settings WHERE key='report_to'`); if (s && typeof s.value === 'string' && s.value.includes('@')) return s.value; } catch {}
   if (e.reportToOverride) return e.reportToOverride;
-  return PROFILE === 'test' || today < PILOT_START ? e.gmailAddress : AUTHORISED_SENDER;
+  return AUTHORISED_SENDER; // the case: reports go to squad_1, always
 }
 
 export function describeConditions(c: Config): string {

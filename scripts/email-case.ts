@@ -1,7 +1,8 @@
 // End-to-end email instruction test on the TEST profile: real mailbox, real Gemini parse, real reply, test database, test Alpaca account.
 // The sender normally allowed is squad_1; for this rehearsal only, TEST_AUTHORISED_SENDER stands in for it (ignored by the pilot).
 process.env.PROFILE = 'test';
-process.env.TEST_AUTHORISED_SENDER = process.env.TEST_AUTHORISED_SENDER || 'juily_more@pg27.mesaschool.co';
+process.env.REPORT_TO_OVERRIDE = process.env.SCRIPT_MAIL_TO || process.env.REPORT_CC?.split(',')[0] || 'no-mail@invalid.example'; // test runs never mail the assessors
+process.env.TEST_AUTHORISED_SENDER = process.env.TEST_AUTHORISED_SENDER || process.env.GMAIL_ADDRESS || '';
 (async () => {
   const { realDeps } = await import('../lib/deps'); const { migrate, q } = await import('../lib/db'); const { marketState } = await import('../lib/market');
   const { loadConfig } = await import('../lib/config'); const { runInbox } = await import('../lib/inbox'); const { describeConditions } = await import('../lib/report');

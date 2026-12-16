@@ -20,7 +20,8 @@ export function SenderCard({ lastRead, to }: { lastRead: string | null; to: stri
     <div className="big" style={{ fontSize: 'clamp(1.05rem,4.6vw,1.5rem)', wordBreak: 'break-all', whiteSpace: 'normal', margin: '8px 0 12px' }}>{AUTHORISED_SENDER}</div>
     <div className="kv"><span>Accepted when</span><span>the From header matches exactly, there is no SPF/DKIM/DMARC failure, and it is not a group relay or an echo of our own mail</span>
       <span>Other senders</span><span>never read for instructions</span>
-      <span>Reports go to</span><span><b>{to}</b></span>
+      <span>System mailbox</span><span><b>system@anchorline.joules.co.in</b>: where the system reads the instructions and sends from</span>
+      <span>Reports go to</span><span><b>{to}</b>, with a copy to the owner</span>
       <span>Mailbox last read</span><span><b>{lastRead ? dt(lastRead) : 'never'}</b></span></div></div>);
 }
 

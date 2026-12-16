@@ -1,5 +1,6 @@
 // One full dry run end to end (pilot DB, pilot account, DRY_RUN=true: no order can be placed), then a sample report by mail.
 process.env.DRY_RUN = 'true';
+process.env.REPORT_TO_OVERRIDE = process.env.SCRIPT_MAIL_TO || process.env.REPORT_CC?.split(',')[0] || 'no-mail@invalid.example'; // test runs never mail the assessors
 (async () => {
   const { realDeps } = await import('../lib/deps'); const { tick } = await import('../lib/tick'); const { migrate, q } = await import('../lib/db');
   const { marketState } = await import('../lib/market'); const { loadConfig } = await import('../lib/config'); const { buildReport, recipient } = await import('../lib/report');

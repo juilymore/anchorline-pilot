@@ -7,6 +7,7 @@ export const OWN_HEADER = 'x-anchorline';
 export interface InMail {
   messageId: string; fromAddr: string; fromDisplay?: string; subject: string; text: string;
   headers: Record<string, string>; // lower-cased header names -> value (first occurrence)
+  strictAuth?: boolean; // mail from an inbox we do not own the provider of: the sender must PROVE itself (DMARC pass for the authorised domain)
 }
 export type Verdict = { kind: 'authorised' } | { kind: 'ignored'; reason: string };
 
@@ -23,6 +24,10 @@ export function classifyEmail(m: InMail, ownMessageIds: Set<string>, authorised 
   }
   if (m.fromDisplay && /\bvia\b/i.test(m.fromDisplay)) return { kind: 'ignored', reason: 'group relay ("via" sender name)' };
   const auth = h['authentication-results'];
+  if (m.strictAuth) { // positive proof, not just absence of failure
+    const dom = authorised.split('@')[1]?.toLowerCase() ?? ''; const hf = (auth ?? '').match(/dmarc=pass[^;]*?header\.from=([^\s;]+)/i)?.[1]?.toLowerCase();
+    if (!auth || !hf || (hf !== dom && !hf.endsWith('.' + dom))) return { kind: 'ignored', reason: 'sender not authenticated (no DMARC pass for ' + dom + ')' };
+  }
   if (auth && /\b(spf|dkim|dmarc)=(fail|softfail|permerror|temperror)\b/i.test(auth)) return { kind: 'ignored', reason: 'authentication failed' };
   // No Authentication-Results header at all = in-domain delivery: accepted.
   return { kind: 'authorised' };

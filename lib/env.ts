@@ -20,6 +20,11 @@ export function env() {
     gmailPassword: process.env.GMAIL_APP_PASSWORD || '',
     dryRun: process.env.DRY_RUN === 'true',
     reportToOverride: process.env.REPORT_TO_OVERRIDE || '',
+    // Resend: the system mailbox. Sending and receiving both go through it when a key is set; Gmail stays as the fallback.
+    resendKey: process.env.RESEND_API_KEY || '',
+    mailFrom: process.env.MAIL_FROM || 'system@anchorline.joules.co.in',
+    mailFromName: process.env.MAIL_FROM_NAME || 'Anchorline Pilot',
+    reportCc: (process.env.REPORT_CC || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x)),
   };
 }
 

@@ -77,12 +77,13 @@ export async function funnel() {
 
 export async function reportTo(): Promise<string> {
   const s = await q1(`SELECT value FROM settings WHERE key='report_to'`);
-  const v = typeof s?.value === 'string' ? s.value : process.env.REPORT_TO_OVERRIDE || 'default (squad_1 from 14 Dec; owner mailbox before)';
-  return v.includes('@') ? v.replace(/^(.).*(@.*)$/, '$1***$2') : v;
+  const v = typeof s?.value === 'string' ? s.value : process.env.REPORT_TO_OVERRIDE || 'squad_1@pg27.mesaschool.co';
+  return maskAddr(v);
 }
 
 // ---------- email evidence ----------
-export const maskAddr = (a: string | null | undefined) => (!a ? '-' : /@pg27\.mesaschool\.co$/i.test(a) ? a : a.replace(/^(.).*(@.*)$/, '$1***$2'));
+const PUBLIC_ADDR = /^(squad_1@pg27\.mesaschool\.co|system@anchorline\.joules\.co\.in)$/i;
+export const maskAddr = (a: string | null | undefined) => (!a ? '-' : String(a).split(',').map(x => x.trim()).filter(Boolean).map(x => (PUBLIC_ADDR.test(x) ? x : x.replace(/^(.).*(@.*)$/, '$1***$2'))).join(', '));
 export async function emailEvidence(limit = 100) {
   const received = await q(`SELECT id, message_id, from_addr, subject, received_at, authorised, verdict, parsed, applied, replied FROM emails WHERE direction='in' ORDER BY received_at DESC LIMIT ${limit}`);
   const sent = await q(`SELECT id, received_at AS sent_at, to_addr, subject, result, error, body FROM emails WHERE direction='out' ORDER BY received_at DESC LIMIT ${limit}`);

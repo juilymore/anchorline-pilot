@@ -1,6 +1,7 @@
 // REAL end-to-end run on the TEST profile: real feeds, real screening and judging (Gemini), real gates, real orders on the TEST Alpaca paper account.
 // Nothing is faked. If no story today is good enough, it correctly buys nothing and says why. Refuses to run unless the account is PA31DT70U.
 process.env.PROFILE = 'test';
+process.env.REPORT_TO_OVERRIDE = process.env.SCRIPT_MAIL_TO || process.env.REPORT_CC?.split(',')[0] || 'no-mail@invalid.example'; // test runs never mail the assessors
 (async () => {
   const { realDeps } = await import('../lib/deps'); const { migrate, q } = await import('../lib/db'); const { tick } = await import('../lib/tick');
   const { PROFILE } = await import('../lib/env'); if (PROFILE !== 'test') throw new Error('not the test profile');
